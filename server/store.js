@@ -1,0 +1,356 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { getSupabase, hasSupabaseWriteAccess, isSupabaseConfigured } from '../src/lib/supabase.js'
+import { defaultContent, normalizeContent } from './seed.js'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const localContentPath = path.join(__dirname, 'data', 'content.json')
+
+const PROFILE_ID = 1
+
+const profileColumns = {
+  monogram: 'monogram',
+  name: 'name',
+  role: 'role',
+  bio: 'bio',
+  location: 'location',
+  company: 'company',
+  companyRole: 'company_role',
+  experienceYears: 'experience_years',
+  email: 'email',
+  linkedin: 'linkedin',
+  github: 'github',
+  cvUrl: 'cv_url',
+  available: 'available',
+  badge: 'badge',
+  photoUrl: 'photo_url',
+  backdropUrl: 'backdrop_url',
+  aboutText: 'about_text',
+  contactHeadline: 'contact_headline',
+  contactText: 'contact_text',
+}
+
+const mappers = {
+  stats: {
+    table: 'stats',
+    toRow: (s, i) => ({
+      id: s.id,
+      value: s.value || '',
+      label: s.label || '',
+      icon: s.icon || 'grid',
+      enabled: s.enabled !== false,
+      sort_order: Number(s.order ?? i + 1),
+    }),
+    fromRow: (r) => ({
+      id: r.id,
+      value: r.value,
+      label: r.label,
+      icon: r.icon,
+      enabled: r.enabled,
+      order: r.sort_order,
+    }),
+  },
+  skills: {
+    table: 'skills',
+    toRow: (s, i) => ({
+      id: s.id,
+      name: s.name || 'Skill',
+      icon: s.icon || 'zap',
+      logo_url: s.logoUrl || '',
+      level: s.level || 'Skilled',
+      summary: s.summary || '',
+      details: s.details || '',
+      enabled: s.enabled !== false,
+      sort_order: Number(s.order ?? i + 1),
+    }),
+    fromRow: (r) => ({
+      id: r.id,
+      name: r.name,
+      icon: r.icon,
+      logoUrl: r.logo_url,
+      level: r.level,
+      summary: r.summary,
+      details: r.details,
+      enabled: r.enabled,
+      order: r.sort_order,
+    }),
+  },
+  projects: {
+    table: 'projects',
+    toRow: (p, i, kind) => ({
+      id: p.id,
+      kind,
+      title: p.title || 'Untitled project',
+      category: p.category || '',
+      description: p.description || '',
+      image_url: p.imageUrl || '',
+      link: p.link || '',
+      featured: p.featured !== false,
+      enabled: p.enabled !== false,
+      sort_order: Number(p.order ?? i + 1),
+    }),
+    fromRow: (r) => ({
+      id: r.id,
+      title: r.title,
+      category: r.category,
+      description: r.description,
+      imageUrl: r.image_url,
+      link: r.link,
+      featured: r.featured,
+      enabled: r.enabled,
+      order: r.sort_order,
+    }),
+  },
+  experience: {
+    table: 'experience',
+    toRow: (e, i) => ({
+      id: e.id,
+      company: e.company || '',
+      role: e.role || '',
+      location: e.location || '',
+      start_date: e.startDate || '',
+      end_date: e.endDate || '',
+      description: e.description || '',
+      highlights: Array.isArray(e.highlights) ? e.highlights : [],
+      enabled: e.enabled !== false,
+      sort_order: Number(e.order ?? i + 1),
+    }),
+    fromRow: (r) => ({
+      id: r.id,
+      company: r.company,
+      role: r.role,
+      location: r.location,
+      startDate: r.start_date,
+      endDate: r.end_date,
+      description: r.description,
+      highlights: r.highlights || [],
+      enabled: r.enabled,
+      order: r.sort_order,
+    }),
+  },
+  techAreas: {
+    table: 'tech_areas',
+    toRow: (a, i) => ({
+      id: a.id,
+      title: a.title || 'Technology area',
+      description: a.description || '',
+      icon: a.icon || 'grid',
+      image_url: a.imageUrl || '',
+      logo_url: a.logoUrl || '',
+      enabled: a.enabled !== false,
+      sort_order: Number(a.order ?? i + 1),
+    }),
+    fromRow: (r) => ({
+      id: r.id,
+      title: r.title,
+      description: r.description,
+      icon: r.icon,
+      imageUrl: r.image_url,
+      logoUrl: r.logo_url,
+      enabled: r.enabled,
+      order: r.sort_order,
+      items: [],
+    }),
+  },
+  techItems: {
+    table: 'tech_items',
+    toRow: (t, i, areaId) => ({
+      id: t.id,
+      area_id: areaId,
+      name: t.name || 'Technology',
+      logo_url: t.logoUrl || '',
+      image_url: t.imageUrl || '',
+      summary: t.summary || '',
+      enabled: t.enabled !== false,
+      sort_order: Number(t.order ?? i + 1),
+    }),
+    fromRow: (r) => ({
+      id: r.id,
+      name: r.name,
+      logoUrl: r.logo_url,
+      imageUrl: r.image_url,
+      summary: r.summary,
+      enabled: r.enabled,
+      order: r.sort_order,
+    }),
+  },
+}
+
+const settingKeys = {
+  sections: 'sections',
+  homepage: 'homepage',
+  navLinks: 'nav_links',
+}
+
+function check(result, label) {
+  if (result.error) {
+    throw new Error(`Supabase ${label}: ${result.error.message}`)
+  }
+  return result.data
+}
+
+function profileToRow(profile) {
+  const row = { id: PROFILE_ID, updated_at: new Date().toISOString() }
+  for (const [key, column] of Object.entries(profileColumns)) {
+    if (key === 'available') row[column] = profile.available !== false
+    else row[column] = profile[key] ?? ''
+  }
+  return row
+}
+
+function profileFromRow(row) {
+  const profile = {}
+  for (const [key, column] of Object.entries(profileColumns)) {
+    profile[key] = row[column]
+  }
+  return profile
+}
+
+function readLocalContent() {
+  if (fs.existsSync(localContentPath)) {
+    return normalizeContent(JSON.parse(fs.readFileSync(localContentPath, 'utf8')))
+  }
+  return normalizeContent(defaultContent)
+}
+
+async function syncTable(table, rows, scope) {
+  const db = getSupabase()
+  if (rows.length) {
+    check(await db.from(table).upsert(rows, { onConflict: 'id' }), `upsert ${table}`)
+  }
+  let query = db.from(table).select('id')
+  if (scope) query = query.eq(scope.column, scope.value)
+  const existing = check(await query, `list ${table}`) || []
+  const keep = new Set(rows.map((r) => r.id))
+  const removed = existing.map((r) => r.id).filter((id) => !keep.has(id))
+  if (removed.length) {
+    check(await db.from(table).delete().in('id', removed), `delete ${table}`)
+  }
+}
+
+const writers = {
+  profile: async (profile) => {
+    check(await getSupabase().from('profile').upsert(profileToRow(profile)), 'upsert profile')
+  },
+  stats: (list) => syncTable('stats', list.map(mappers.stats.toRow)),
+  skills: (list) => syncTable('skills', list.map(mappers.skills.toRow)),
+  projects: (list) =>
+    syncTable(
+      'projects',
+      list.map((p, i) => mappers.projects.toRow(p, i, 'corporate')),
+      { column: 'kind', value: 'corporate' },
+    ),
+  miniProjects: (list) =>
+    syncTable(
+      'projects',
+      list.map((p, i) => mappers.projects.toRow(p, i, 'mini')),
+      { column: 'kind', value: 'mini' },
+    ),
+  experience: (list) => syncTable('experience', list.map(mappers.experience.toRow)),
+  techAreas: async (areas) => {
+    await syncTable('tech_areas', areas.map(mappers.techAreas.toRow))
+    const items = areas.flatMap((area) =>
+      (area.items || []).map((item, i) => mappers.techItems.toRow(item, i, area.id)),
+    )
+    await syncTable('tech_items', items)
+  },
+}
+
+async function writeSetting(key, value) {
+  check(
+    await getSupabase()
+      .from('site_settings')
+      .upsert({ key: settingKeys[key], value, updated_at: new Date().toISOString() }),
+    `upsert setting ${key}`,
+  )
+}
+
+async function persistKeys(content, keys) {
+  if (!hasSupabaseWriteAccess()) {
+    throw new Error('Supabase write access missing. Add SUPABASE_SECRET_KEY to .env and restart the server.')
+  }
+  for (const key of keys) {
+    if (writers[key]) await writers[key](content[key] || [])
+    else if (settingKeys[key]) await writeSetting(key, content[key])
+  }
+}
+
+export async function readContent() {
+  if (!isSupabaseConfigured()) return readLocalContent()
+
+  const db = getSupabase()
+  const byOrder = (table) => db.from(table).select('*').order('sort_order', { ascending: true })
+
+  const [profileRes, settingsRes, statsRes, skillsRes, projectsRes, experienceRes, areasRes, itemsRes] =
+    await Promise.all([
+      db.from('profile').select('*').eq('id', PROFILE_ID).maybeSingle(),
+      db.from('site_settings').select('*'),
+      byOrder('stats'),
+      byOrder('skills'),
+      byOrder('projects'),
+      byOrder('experience'),
+      byOrder('tech_areas'),
+      byOrder('tech_items'),
+    ])
+
+  const firstError = [profileRes, settingsRes, statsRes, skillsRes, projectsRes, experienceRes, areasRes, itemsRes].find(
+    (r) => r.error,
+  )
+  if (firstError) {
+    console.warn(`[store] Supabase read failed, using local content: ${firstError.error.message}`)
+    return readLocalContent()
+  }
+
+  if (!profileRes.data) {
+    console.warn('[store] Supabase is empty. Run `npm run db:migrate` to upload content. Using local content.')
+    return readLocalContent()
+  }
+
+  const settings = Object.fromEntries((settingsRes.data || []).map((s) => [s.key, s.value]))
+  const projects = projectsRes.data || []
+  const areas = (areasRes.data || []).map(mappers.techAreas.fromRow)
+  const areaMap = new Map(areas.map((a) => [a.id, a]))
+  for (const row of itemsRes.data || []) {
+    areaMap.get(row.area_id)?.items.push(mappers.techItems.fromRow(row))
+  }
+
+  return normalizeContent({
+    profile: profileFromRow(profileRes.data),
+    sections: settings.sections,
+    homepage: settings.homepage,
+    navLinks: settings.nav_links,
+    stats: (statsRes.data || []).map(mappers.stats.fromRow),
+    skills: (skillsRes.data || []).map(mappers.skills.fromRow),
+    projects: projects.filter((p) => p.kind === 'corporate').map(mappers.projects.fromRow),
+    miniProjects: projects.filter((p) => p.kind === 'mini').map(mappers.projects.fromRow),
+    experience: (experienceRes.data || []).map(mappers.experience.fromRow),
+    techAreas: areas,
+  })
+}
+
+export async function writeContent(next) {
+  const normalized = normalizeContent(next)
+  await persistKeys(normalized, [
+    'profile',
+    'sections',
+    'homepage',
+    'navLinks',
+    'stats',
+    'skills',
+    'projects',
+    'miniProjects',
+    'experience',
+    'techAreas',
+  ])
+  return normalized
+}
+
+export async function updateContent(patch) {
+  const current = await readContent()
+  const normalized = normalizeContent({ ...current, ...patch })
+  await persistKeys(normalized, Object.keys(patch))
+  return normalized
+}
+
+export { readLocalContent }

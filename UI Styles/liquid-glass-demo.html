@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid Glass UI Kit - Demo</title>
+<link rel="stylesheet" href="liquid-glass.css">
+<script src="icons/sprite.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: var(--lg-font); color: var(--lg-text); background: var(--lg-surface); }
+
+  /* A "stage" = wallpaper that glass floats over */
+  .stage { position: relative; min-height: 640px; padding: 40px; background-size: cover; background-position: center; overflow: hidden; }
+  .stage > h2 { position: relative; z-index: 3; margin: 0 0 22px; font: 700 13px/1 var(--lg-font); letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.9); text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+  .stage.light h2 { color: rgba(20,22,26,.65); text-shadow: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; position: relative; z-index: 3; }
+  .col { display: flex; flex-direction: column; gap: 18px; position: relative; z-index: 3; }
+  .col > .lg { align-self: flex-start; }
+  .grid { display: grid; gap: 18px; position: relative; z-index: 3; }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .g4 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .lbl { font: 600 12px/1 var(--lg-font); letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.85); text-shadow: 0 1px 6px rgba(0,0,0,.4); margin-bottom: -6px; }
+  .light .lbl { color: rgba(20,22,26,.6); text-shadow: none; }
+
+  .topbar { position: fixed; bottom: 18px; right: 18px; z-index: 100; }
+  .photo { border-radius: 24px; overflow: hidden; position: relative; }
+  .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+  .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 10px; position: relative; z-index: 3; }
+  .icon-cell { display: grid; justify-items: center; gap: 10px; padding: 16px 6px 12px; font: 500 11px/1.2 var(--lg-font); text-align: center; }
+  .icon-cell .ic { width: 28px; height: 28px; }
+
+  .phone { width: 300px; height: 520px; border-radius: 44px; background: #111; padding: 10px; box-shadow: 0 30px 60px rgba(0,0,0,.35); position: relative; }
+  .phone__screen { width: 100%; height: 100%; border-radius: 36px; overflow: hidden; position: relative; background: #fff; }
+  .phone__scroll { height: 100%; overflow: auto; }
+  .phone__inner { padding: 84px 18px 110px; }
+  .phone__scroll h3 { margin: 0 0 10px; font: 700 22px/1.2 var(--lg-font); color: #14161a; }
+  .phone__scroll p { margin: 0 0 14px; color: #3a3f48; font: 400 15px/1.5 var(--lg-font); }
+  .phone .abs-top { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; justify-content: space-between; z-index: 8; }
+  .phone .abs-bot { position: absolute; bottom: 16px; left: 0; right: 0; display: flex; justify-content: center; z-index: 8; }
+
+  .app { display: flex; gap: 22px; align-items: flex-start; position: relative; z-index: 3; flex-wrap: wrap; }
+  .app__main { flex: 1; min-width: 320px; display: flex; flex-direction: column; gap: 18px; }
+  .page-title { font: 800 30px/1.1 var(--lg-font); letter-spacing: -.02em; color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.35); margin: 4px 0 0; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 6px 14px 14px; font: 800 17px/1 var(--lg-font); }
+  .brand .logo { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(135deg,#5ec8ff,#2e6bff); color:#fff; }
+  .brand .logo .ic { width: 18px; height: 18px; }
+  .lg-sidebar hr { border: 0; height: 1px; background: var(--lg-hairline); margin: 8px 6px; }
+  .g3 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .nav-label { font: 700 11px/1 var(--lg-font); letter-spacing: .1em; text-transform: uppercase; color: var(--lg-text-dim); padding: 12px 14px 6px; }
+  .badge { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--lg-red); color: #fff; font: 700 12px/22px var(--lg-font); text-align: center; }
+  .ctl-card { flex-direction: column; align-items: stretch; gap: 10px; padding: 20px; --lg-r: 28px; }
+  .ctl-head { display: flex; align-items: center; gap: 12px; }
+  .ctl-ic { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg,#5ec8ff,#2e6bff); flex: none; }
+  .ctl-title { font: 700 16px/1.2 var(--lg-font); }
+  .ctl-sub { font: 500 12px/1.3 var(--lg-font); color: var(--lg-text-dim); }
+  .ctl-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0 0; border-top: 1px solid var(--lg-hairline); }
+  .ctl-val { font: 700 18px/1 var(--lg-font); font-variant-numeric: tabular-nums; }
+  .tbl { width: 100%; border-collapse: collapse; font: 500 14px/1 var(--lg-font); }
+  .tbl th { text-align: left; color: var(--lg-text-dim); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; padding: 10px 14px; }
+  .tbl td { padding: 14px; border-top: 1px solid var(--lg-hairline); font-variant-numeric: tabular-nums; }
+  .tbl tr:hover td { background: rgba(255,255,255,.14); }
+</style>
+</head>
+<body>
+
+<!-- SVG filter for optional lensing (Chromium) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="lg-refract" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="22" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<!-- Floating global controls -->
+<div class="topbar lg lg--capsule lg-toolbar">
+  <button class="lg-toolbar__btn" id="themeBtn" title="Toggle theme"><svg class="ic"><use href="#i-moon"/></svg></button>
+  <button class="lg-toolbar__btn" title="Home"><svg class="ic"><use href="#i-home"/></svg></button>
+  <button class="lg-toolbar__btn" title="Search"><svg class="ic"><use href="#i-search"/></svg></button>
+</div>
+
+<!-- 1. DASHBOARD APP SHELL (HCB IOT Portal: monitor + control) -->
+<section class="stage" id="s-app" style="background-image:url(backgrounds/aqua-flow.png)">
+  <h2>01 - App shell: sidebar + scope bar + KPI cards + device table with inline controls</h2>
+  <div class="app">
+    <aside class="lg lg-sidebar">
+      <div class="brand"><span class="logo"><svg class="ic"><use href="#i-activity"/></svg></span>HCB IOT Portal</div>
+      <div class="nav-label">Monitor</div>
+      <button class="lg-nav" aria-current="page"><svg class="ic"><use href="#i-grid"/></svg>Dashboard</button>
+      <button class="lg-nav"><svg class="ic"><use href="#i-activity"/></svg>Status</button>
+      <button class="lg-nav"><svg class="ic"><use href="#i-bell"/></svg>Alarms<span class="badge">3</span></button>
+      <button class="lg-nav"><svg class="ic"><use href="#i-chart-line"/></svg>Trends</button>
+      <button class="lg-nav"><svg class="ic"><use href="#i-file-text"/></svg>Reports</button>
+      <div class="nav-label">Factory map</div>
+      <button class="lg-nav"><svg class="ic"><use href="#i-factory"/></svg>Assets</button>
+      <button class="lg-nav"><svg class="ic"><use href="#i-cpu"/></svg>Devices</button>
+      <button class="lg-nav"><svg class="ic"><use href="#i-settings"/></svg>Device Manager</button>
+      <div class="nav-label">Administration</div>
+      <button class="lg-nav"><svg class="ic"><use href="#i-calculator"/></svg>Cost Manager</button>
+      <button class="lg-nav"><svg class="ic"><use href="#i-users"/></svg>Accounts</button>
+      <button class="lg-nav"><svg class="ic"><use href="#i-shield"/></svg>Settings</button>
+    </aside>
+
+    <div class="app__main">
+      <div class="row" style="justify-content:space-between">
+        <h1 class="page-title">Dashboard</h1>
+        <div class="row">
+          <div class="lg lg--capsule lg--interactive lg-btn" style="min-width:0;padding:0 16px;height:40px;font-size:14px"><svg class="ic"><use href="#i-map-pin"/></svg>Factory 1 &rsaquo; Plant A &rsaquo; All lines<svg class="ic" style="width:14px;height:14px"><use href="#i-chevron-down"/></svg></div>
+          <div class="lg lg--capsule lg-seg" role="radiogroup">
+            <input type="radio" name="rng" id="r1"><label for="r1">1h</label>
+            <input type="radio" name="rng" id="r2" checked><label for="r2">24h</label>
+            <input type="radio" name="rng" id="r3"><label for="r3">7d</label>
+          </div>
+          <button class="lg lg--circle lg--interactive" title="Refresh"><svg class="ic"><use href="#i-refresh"/></svg></button>
+          <button class="lg lg--capsule lg--tint-blue lg--interactive lg-btn"><svg class="ic"><use href="#i-download"/></svg>Export</button>
+        </div>
+      </div>
+
+      <div class="row" style="gap:10px">
+        <span class="lg lg--capsule lg-chip"><i></i>MQTT broker: Connected</span>
+        <span class="lg lg--capsule lg-chip"><i></i>Database: OK</span>
+        <span class="lg lg--capsule lg-chip"><i></i>Live data: Receiving</span>
+        <span class="lg lg--capsule lg-chip" style="--c:var(--lg-orange)"><i></i>Modbus: 1 device slow</span>
+      </div>
+
+      <div class="grid g4">
+        <div class="lg lg-kpi">
+          <div class="lg-kpi__label"><svg class="ic" style="width:16px;height:16px"><use href="#i-cpu"/></svg>Devices online</div>
+          <div><span class="lg-kpi__value">128</span><span class="lg-kpi__unit">/ 134</span></div>
+          <div class="lg-kpi__delta lg-kpi__delta--down">&#9660; 2 offline since 09:12</div>
+          <svg class="spark" viewBox="0 0 200 34" preserveAspectRatio="none"><polyline fill="none" stroke="#30d158" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="0,8 30,8 60,9 90,8 120,12 150,12 180,14 200,14"/></svg>
+        </div>
+        <div class="lg lg-kpi">
+          <div class="lg-kpi__label"><svg class="ic" style="width:16px;height:16px"><use href="#i-zap"/></svg>Power demand</div>
+          <div><span class="lg-kpi__value">482</span><span class="lg-kpi__unit">kW</span></div>
+          <div class="lg-kpi__delta lg-kpi__delta--up">&#9650; 3.2% vs last hour</div>
+          <svg class="spark" viewBox="0 0 200 34" preserveAspectRatio="none"><polyline fill="none" stroke="#0a84ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="0,26 20,22 40,24 60,15 80,18 100,10 120,14 140,8 160,12 180,6 200,9"/></svg>
+        </div>
+        <div class="lg lg-kpi">
+          <div class="lg-kpi__label"><svg class="ic" style="width:16px;height:16px"><use href="#i-thermometer"/></svg>Avg temperature</div>
+          <div><span class="lg-kpi__value">23.6</span><span class="lg-kpi__unit">&deg;C</span></div>
+          <div class="lg-kpi__delta lg-kpi__delta--up">&#9650; 0.4&deg; vs setpoint</div>
+          <svg class="spark" viewBox="0 0 200 34" preserveAspectRatio="none"><polyline fill="none" stroke="#ff9f0a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="0,20 30,18 60,22 90,16 120,18 150,12 180,14 200,10"/></svg>
+        </div>
+        <div class="lg lg-kpi">
+          <div class="lg-kpi__label"><svg class="ic" style="width:16px;height:16px"><use href="#i-alert"/></svg>Active alarms</div>
+          <div><span class="lg-kpi__value">3</span><span class="lg-kpi__unit">open</span></div>
+          <div class="row" style="gap:8px">
+            <span class="lg lg--capsule lg-chip" style="--c:var(--lg-red)"><i></i>1 critical</span>
+            <span class="lg lg--capsule lg-chip" style="--c:var(--lg-orange)"><i></i>2 warning</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg lg--card" style="display:block;padding:8px 8px 14px">
+        <table class="tbl">
+          <thead><tr><th>Device</th><th>Protocol</th><th>Location</th><th>Value</th><th>Status</th><th>Control</th></tr></thead>
+          <tbody>
+            <tr><td>Compressor #1</td><td>Modbus TCP</td><td>Plant A &rsaquo; Compressor room</td><td>7.4 bar</td><td><span class="lg lg--capsule lg-chip"><i></i>Running</span></td>
+              <td><span class="lg lg--capsule lg-toolbar" style="padding:3px"><button class="lg-toolbar__btn" style="width:34px;height:30px" title="Start"><svg class="ic" style="width:18px;height:18px"><use href="#i-play"/></svg></button><button class="lg-toolbar__btn" style="width:34px;height:30px" title="Stop"><svg class="ic" style="width:18px;height:18px"><use href="#i-stop"/></svg></button><button class="lg-toolbar__btn" style="width:34px;height:30px" title="More"><svg class="ic" style="width:18px;height:18px"><use href="#i-more"/></svg></button></span></td></tr>
+            <tr><td>AHU-03 HVAC</td><td>BACnet</td><td>Plant A &rsaquo; Roof</td><td>23.6 &deg;C</td><td><span class="lg lg--capsule lg-chip"><i></i>Online</span></td>
+              <td><span class="lg lg--capsule lg-toolbar" style="padding:3px"><button class="lg-toolbar__btn" style="width:34px;height:30px" title="Setpoint"><svg class="ic" style="width:18px;height:18px"><use href="#i-settings"/></svg></button><button class="lg-toolbar__btn" style="width:34px;height:30px" title="Power"><svg class="ic" style="width:18px;height:18px"><use href="#i-power"/></svg></button></span></td></tr>
+            <tr><td>Flow meter FM-001</td><td>MQTT</td><td>Plant B &rsaquo; Line 2</td><td>128.4 m&sup3;/h</td><td><span class="lg lg--capsule lg-chip" style="--c:var(--lg-orange)"><i></i>Warning</span></td>
+              <td><span class="lg lg--capsule lg-toolbar" style="padding:3px"><button class="lg-toolbar__btn" style="width:34px;height:30px" title="Acknowledge"><svg class="ic" style="width:18px;height:18px"><use href="#i-check"/></svg></button></span></td></tr>
+            <tr><td>Chiller-2</td><td>OPC UA</td><td>Plant B &rsaquo; Utility</td><td>-</td><td><span class="lg lg--capsule lg-chip" style="--c:var(--lg-red)"><i></i>Offline</span></td>
+              <td><span class="lg lg--capsule lg-toolbar" style="padding:3px"><button class="lg-toolbar__btn" style="width:34px;height:30px" title="Reconnect"><svg class="ic" style="width:18px;height:18px"><use href="#i-refresh"/></svg></button></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 1b. CONTROL PANEL (dark glass) -->
+<section class="stage" id="s-ctl" data-theme="dark" style="background-image:url(backgrounds/botanical-dark.png);min-height:560px;color:#fff">
+  <h2>01b - Control panel: commands, setpoints, outputs, confirmation dialog (dark glass)</h2>
+  <div class="grid g3">
+    <div class="lg lg--card ctl-card">
+      <div class="ctl-head">
+        <span class="ctl-ic"><svg class="ic"><use href="#i-wind"/></svg></span>
+        <div><div class="ctl-title">Compressor #1</div><div class="ctl-sub">Modbus TCP &middot; Plant A &rsaquo; Compressor room</div></div>
+        <span class="lg lg--capsule lg-chip" style="margin-left:auto"><i></i>Running</span>
+      </div>
+      <div class="row" style="justify-content:center;gap:18px;margin:6px 0 4px">
+        <button class="lg lg--circle lg--circle-lg lg--tint-green lg--interactive" title="Start"><svg class="ic ic-lg"><use href="#i-play"/></svg></button>
+        <button class="lg lg--circle lg--circle-lg lg--interactive" title="Stop"><svg class="ic ic-lg"><use href="#i-stop"/></svg></button>
+      </div>
+      <div class="lg lg--capsule lg-seg" style="align-self:center"><input type="radio" name="m1" id="m1a" checked><label for="m1a">Auto</label><input type="radio" name="m1" id="m1b"><label for="m1b">Manual</label><input type="radio" name="m1" id="m1c"><label for="m1c">Off</label></div>
+      <div class="ctl-row"><div><div class="ctl-title">Pressure setpoint</div><div class="ctl-sub">Discharge, 5.0 - 10.0 bar</div></div><div class="ctl-val" id="spv">7.5 bar</div></div>
+      <div class="lg-slider"><input type="range" min="50" max="100" value="75" style="--p:50%" oninput="this.style.setProperty('--p',((this.value-50)*2)+'%');document.getElementById('spv').textContent=(this.value/10).toFixed(1)+' bar'"></div>
+      <div class="ctl-row"><div><div class="ctl-title">Inlet valve</div><div class="ctl-sub">Relay 1</div></div><div class="lg lg-switch lg--interactive"><input type="checkbox" checked><span class="lg-switch__knob"></span></div></div>
+      <div class="ctl-row"><div><div class="ctl-title">Condensate drain</div><div class="ctl-sub">Relay 2</div></div><div class="lg lg-switch lg--interactive"><input type="checkbox"><span class="lg-switch__knob"></span></div></div>
+      <div class="ctl-row"><div><div class="ctl-title">Cooling fan</div><div class="ctl-sub">Relay 3</div></div><div class="lg lg-switch lg--interactive"><input type="checkbox" checked><span class="lg-switch__knob"></span></div></div>
+    </div>
+
+    <div class="lg lg--card ctl-card">
+      <div class="ctl-head">
+        <span class="ctl-ic" style="background:linear-gradient(135deg,#ffb347,#ff7a1a)"><svg class="ic"><use href="#i-thermometer"/></svg></span>
+        <div><div class="ctl-title">AHU-03 HVAC</div><div class="ctl-sub">BACnet &middot; Plant A &rsaquo; Roof</div></div>
+        <span class="lg lg--capsule lg-chip" style="margin-left:auto"><i></i>Online</span>
+      </div>
+      <div class="row" style="justify-content:center;gap:22px;margin:10px 0">
+        <button class="lg lg--circle lg--circle-lg lg--interactive" title="Lower"><svg class="ic ic-lg"><use href="#i-chevron-down"/></svg></button>
+        <div style="text-align:center"><div style="font:800 56px/1 var(--lg-font);letter-spacing:-.03em">23.5<span style="font-size:24px;font-weight:600;color:var(--lg-text-dim)">&deg;C</span></div><div class="ctl-sub">Setpoint &middot; current 23.6&deg;C</div></div>
+        <button class="lg lg--circle lg--circle-lg lg--interactive" title="Raise"><svg class="ic ic-lg"><use href="#i-plus"/></svg></button>
+      </div>
+      <div class="lg lg--capsule lg-seg" style="align-self:center"><input type="radio" name="m2" id="m2a"><label for="m2a">Heat</label><input type="radio" name="m2" id="m2b" checked><label for="m2b">Cool</label><input type="radio" name="m2" id="m2c"><label for="m2c">Auto</label></div>
+      <div class="ctl-row"><div><div class="ctl-title">Fan speed</div><div class="ctl-sub">Variable frequency drive</div></div><div class="ctl-val">60%</div></div>
+      <div class="lg-slider"><input type="range" min="0" max="100" value="60" style="--p:60%" oninput="this.style.setProperty('--p',this.value+'%')"></div>
+      <div class="ctl-row"><div><div class="ctl-title">Schedule</div><div class="ctl-sub">Weekdays 06:00 - 20:00</div></div><div class="lg lg-switch lg--interactive"><input type="checkbox" checked><span class="lg-switch__knob"></span></div></div>
+    </div>
+
+    <div class="col">
+      <div class="lg lg--card ctl-card">
+        <div class="ctl-title">Quick actions</div>
+        <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">
+          <button class="lg lg--capsule lg--interactive lg-btn" style="min-width:0"><svg class="ic"><use href="#i-check"/></svg>Ack alarms</button>
+          <button class="lg lg--capsule lg--interactive lg-btn" style="min-width:0"><svg class="ic"><use href="#i-refresh"/></svg>Reboot gateway</button>
+          <button class="lg lg--capsule lg--interactive lg-btn" style="min-width:0"><svg class="ic"><use href="#i-clock"/></svg>Schedules</button>
+          <button class="lg lg--capsule lg--tint-red lg--interactive lg-btn" style="min-width:0"><svg class="ic"><use href="#i-power"/></svg>E-stop</button>
+        </div>
+      </div>
+      <div class="lg lg-dialog" style="max-width:none">
+        <div class="ctl-title" style="font-size:17px">Stop Compressor #1?</div>
+        <p class="lg-dialog__text" style="color:var(--lg-text-dim);font-size:14px">Sends a <b style="color:var(--lg-text)">STOP</b> command over Modbus. Production on Line 2 will lose compressed air.</p>
+        <div class="lg-dialog__actions">
+          <button class="lg lg--capsule lg--interactive lg-btn">Cancel</button>
+          <button class="lg lg--capsule lg--tint-red lg--interactive lg-btn"><svg class="ic"><use href="#i-send"/></svg>Send STOP</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. TOOLBARS + FAB over dark landscape -->
+<section class="stage light" style="background-image:url(backgrounds/dune-mono.png); min-height:420px">
+  <h2>02 - Toolbars: grouped actions in one capsule + separate circular primary action</h2>
+  <div class="row" style="justify-content:center; margin-top:60px">
+    <div class="lg lg--capsule lg-toolbar">
+      <button class="lg-toolbar__btn"><svg class="ic"><use href="#i-trash"/></svg></button>
+      <button class="lg-toolbar__btn"><svg class="ic"><use href="#i-folder"/></svg></button>
+      <button class="lg-toolbar__btn"><svg class="ic"><use href="#i-reply"/></svg></button>
+    </div>
+    <button class="lg lg--circle lg--interactive"><svg class="ic"><use href="#i-compose"/></svg></button>
+    <div class="lg lg--capsule lg-toolbar">
+      <button class="lg-toolbar__btn"><svg class="ic"><use href="#i-bookmark"/></svg></button>
+      <button class="lg-toolbar__btn"><svg class="ic"><use href="#i-refresh"/></svg></button>
+      <button class="lg-toolbar__btn"><svg class="ic"><use href="#i-more"/></svg></button>
+    </div>
+    <div class="lg lg--capsule lg-toolbar">
+      <button class="lg-toolbar__btn"><svg class="ic"><use href="#i-archive"/></svg></button>
+      <button class="lg-toolbar__btn"><svg class="ic"><use href="#i-plus"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<!-- 3. CONTROLS -->
+<section class="stage light" style="background-image:url(images/refraction-grid.png); min-height:360px">
+  <h2>03 - Controls: slider, switch, segmented, tinted buttons (grid shows lensing)</h2>
+  <div class="grid g2">
+    <div class="col">
+      <div class="lbl">Slider (glass thumb)</div>
+      <div class="lg-slider"><input id="sl" type="range" min="0" max="100" value="35" oninput="this.style.setProperty('--p',this.value+'%')" style="--p:35%"></div>
+      <div class="lbl">Switch</div>
+      <div class="lg lg-switch lg--interactive"><input type="checkbox" checked><span class="lg-switch__knob"></span></div>
+      <div class="lbl">Segmented</div>
+      <div class="lg lg--capsule lg-seg"><input type="radio" name="s" id="a" checked><label for="a">Regular</label><input type="radio" name="s" id="b"><label for="b">Clear</label></div>
+    </div>
+    <div class="col">
+      <div class="lbl">Buttons: only the primary is tinted</div>
+      <div class="row">
+        <button class="lg lg--capsule lg--interactive lg-btn"><svg class="ic"><use href="#i-play"/></svg>Play</button>
+        <button class="lg lg--capsule lg--tint-blue lg--interactive lg-btn">Plant Seed</button>
+        <button class="lg lg--capsule lg--tint-green lg--interactive lg-btn">Buy 16</button>
+        <button class="lg lg--capsule lg--tint-red lg--interactive lg-btn">Delete</button>
+        <button class="lg lg--capsule lg--tint-orange lg--interactive lg-btn">Warn</button>
+      </div>
+      <div class="lbl">Lensing (Chromium: .lg--lens)</div>
+      <div class="row"><div class="lg lg--capsule lg--lens" style="width:260px;height:70px;justify-content:center;font-weight:600">Refracting glass</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. DIALOG + Variants -->
+<section class="stage light" style="background-image:url(backgrounds/frost-light.png);min-height:380px">
+  <h2>04 - Dialog / alert + Regular vs Clear variants</h2>
+  <div class="row" style="align-items:flex-start;gap:40px">
+    <div class="col">
+      <div class="lg lg-dialog">
+        <p class="lg-dialog__text">Explore new tools that will let your apps flourish.</p>
+        <div class="lg-dialog__actions">
+          <button class="lg lg--capsule lg--interactive lg-btn">Cancel</button>
+          <button class="lg lg--capsule lg--tint-blue lg--interactive lg-btn">Accept</button>
+        </div>
+      </div>
+    </div>
+    <div class="photo" style="width:520px;height:300px">
+      <img src="images/petal-bloom.png" alt="">
+      <div style="position:absolute;left:24px;bottom:24px;display:flex;gap:16px">
+        <div class="lg lg--capsule lg--regular lg-btn" style="width:auto">Regular</div>
+        <div class="lg-dim" style="border-radius:999px"><div class="lg lg--capsule lg--clear lg-btn" style="color:#fff">Clear + dim</div></div>
+      </div>
+      <div style="position:absolute;right:24px;top:24px" class="lg lg--circle lg--clear lg--interactive"><svg class="ic" style="color:#fff"><use href="#i-share"/></svg></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. MEDIA PLAYER + LOCK CLOCK -->
+<section class="stage" style="background-image:url(backgrounds/botanical-dark.png);min-height:480px;color:#fff">
+  <h2>05 - Lock-screen glass numerals + media transport</h2>
+  <div class="col" style="align-items:center">
+    <div class="lg-clock">9:41</div>
+    <div class="row" style="gap:22px">
+      <button class="lg lg--circle lg--circle-lg lg--clear lg--interactive" style="color:#fff"><svg class="ic ic-lg"><use href="#i-skip-back-15"/></svg></button>
+      <button class="lg lg--circle lg--circle-xl lg--clear lg--interactive" style="color:#fff"><svg class="ic" style="width:38px;height:38px"><use href="#i-pause"/></svg></button>
+      <button class="lg lg--circle lg--circle-lg lg--clear lg--interactive" style="color:#fff"><svg class="ic ic-lg"><use href="#i-skip-fwd-15"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<!-- 6. PHONE: scroll edge + floating bars + tab bar -->
+<section class="stage" style="background-image:url(backgrounds/sunrise-warm.png);min-height:640px">
+  <h2>06 - Scroll-edge effect + floating back button + tab bar</h2>
+  <div class="row" style="gap:50px;align-items:flex-start">
+    <div class="phone"><div class="phone__screen">
+      <div class="abs-top">
+        <button class="lg lg--capsule lg--interactive" style="padding:0 14px 0 8px;height:40px;font-weight:600"><svg class="ic"><use href="#i-chevron-left"/></svg>Bag</button>
+        <button class="lg lg--circle lg--interactive" style="width:40px;height:40px"><svg class="ic"><use href="#i-compose"/></svg></button>
+      </div>
+      <div class="phone__scroll lg-edge"><div class="phone__inner">
+        <h3>Thailand Trip</h3>
+        <div class="photo" style="height:150px;margin-bottom:14px"><img src="images/water-ripples.png" alt=""></div>
+        <p>Can't wait to show you the rest of the pics - let's catch up soon! Glass bars float over this text; the scroll-edge blur keeps the controls legible without a hard divider.</p>
+        <p>Content scrolls underneath. Notice how text softens as it approaches the top and bottom floating controls.</p>
+        <p>Use this for dashboards too: pin filters and the range selector as glass above scrolling charts.</p>
+        <p>Cheers,<br>Maya</p>
+      </div></div>
+      <div class="abs-bot">
+        <div class="lg lg--capsule lg-tabbar">
+          <button class="lg-tab" aria-selected="true"><svg class="ic"><use href="#i-home"/></svg>Home</button>
+          <button class="lg-tab"><svg class="ic"><use href="#i-chart-line"/></svg>Trends</button>
+          <button class="lg-tab"><svg class="ic"><use href="#i-bell"/></svg>Alarms</button>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="col" style="max-width:420px">
+      <div class="lbl">Contour terrain image under glass</div>
+      <div class="photo" style="height:200px">
+        <img src="images/contour-terrain.png" alt="">
+        <div style="position:absolute;left:18px;bottom:18px" class="lg lg--capsule lg-toolbar">
+          <button class="lg-toolbar__btn"><svg class="ic"><use href="#i-bookmark"/></svg></button>
+          <button class="lg-toolbar__btn"><svg class="ic"><use href="#i-refresh"/></svg></button>
+          <button class="lg-toolbar__btn"><svg class="ic"><use href="#i-more"/></svg></button>
+        </div>
+      </div>
+      <div class="lbl">Energy peaks under a KPI glass card</div>
+      <div class="photo" style="height:200px">
+        <img src="images/energy-peaks.png" alt="">
+        <div style="position:absolute;left:18px;top:18px" class="lg lg-kpi"><div class="lg-kpi__label"><svg class="ic" style="width:16px;height:16px"><use href="#i-zap"/></svg>Demand</div><div><span class="lg-kpi__value">1.42</span><span class="lg-kpi__unit">MW</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. ICON GALLERY -->
+<section class="stage" style="background-image:url(backgrounds/aqua-flow.png);min-height:auto">
+  <h2>07 - Icon set (60 icons, 24px grid, 1.75 stroke, round caps) - icons/*.svg</h2>
+  <div class="icon-grid" id="iconGrid"></div>
+</section>
+
+<script>
+  // theme toggle
+  const root = document.documentElement, btn = document.getElementById('themeBtn');
+  btn.addEventListener('click', () => {
+    const dark = root.dataset.theme !== 'dark';
+    root.dataset.theme = dark ? 'dark' : 'light';
+    btn.innerHTML = '<svg class="ic"><use href="#i-' + (dark ? 'sun' : 'moon') + '"/></svg>';
+  });
+  if (new URLSearchParams(location.search).get('theme') === 'dark') btn.click();
+
+  // icon gallery
+  const names = "activity factory stop server shield plug wind clock map-pin wifi-off toggle send battery trash folder reply compose bookmark refresh more archive plus chevron-left chevron-right chevron-down share play pause skip-back-15 skip-fwd-15 search home grid settings user users lock logout check x calendar filter download file-text sun moon power gauge droplet zap chart-line chart-bar bell alert cpu signal pipe thermometer tag calculator".split(' ');
+  const grid = document.getElementById('iconGrid');
+  names.forEach(n => {
+    const d = document.createElement('div');
+    d.className = 'lg lg--card icon-cell lg--interactive';
+    d.style.flexDirection = 'column';
+    d.style.setProperty('--lg-r', '22px');
+    d.innerHTML = '<svg class="ic"><use href="#i-' + n + '"/></svg><span>' + n + '</span>';
+    grid.appendChild(d);
+  });
+</script>
+</body>
+</html>
