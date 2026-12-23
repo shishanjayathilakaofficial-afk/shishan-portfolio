@@ -1,3 +1,5 @@
+import { getSupabase } from '../lib/supabase'
+
 const TOKEN_KEY = 'pf-admin-token'
 
 export function getToken() {
@@ -34,28 +36,23 @@ async function request(path, { method = 'GET', body, auth = false } = {}) {
   return data
 }
 
-function fileToBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result).split(',')[1] || '')
-    reader.onerror = () => reject(reader.error || new Error('Could not read file'))
-    reader.readAsDataURL(file)
+async function uploadMedia(file, folder = 'uploads') {
+  const contentType = file.type || 'application/octet-stream'
+  const signed = await request('/api/uploads/sign', {
+    method: 'POST',
+    auth: true,
+    body: { fileName: file.name, contentType, size: file.size, folder },
   })
+  const { error } = await getSupabase()
+    .storage.from(signed.bucket)
+    .uploadToSignedUrl(signed.path, signed.token, file, { contentType, cacheControl: '31536000' })
+  if (error) throw new Error(`Upload failed: ${error.message}`)
+  return { path: signed.path, url: signed.url }
 }
 
 export const api = {
   getContent: () => request('/api/content'),
-  uploadMedia: async (file, folder = 'uploads') =>
-    request('/api/uploads', {
-      method: 'POST',
-      auth: true,
-      body: {
-        fileName: file.name,
-        contentType: file.type || 'application/octet-stream',
-        dataBase64: await fileToBase64(file),
-        folder,
-      },
-    }),
+  uploadMedia,
   login: (username, password) => request('/api/auth/login', { method: 'POST', body: { username, password } }),
   me: () => request('/api/auth/me', { auth: true }),
   saveContent: (content) => request('/api/content', { method: 'PUT', body: content, auth: true }),

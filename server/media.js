@@ -12,20 +12,35 @@ function safeSegment(value) {
     .replace(/^-+|-+$/g, '')
 }
 
-export async function uploadMedia({ fileName, contentType, buffer, folder = 'uploads', objectPath }) {
+function validate({ contentType, size }) {
   if (!hasSupabaseWriteAccess()) {
-    throw new Error('Supabase write access missing. Add SUPABASE_SECRET_KEY to .env and restart the server.')
+    throw new Error('Supabase write access missing. Add SUPABASE_SECRET_KEY to the environment and restart.')
   }
   if (!allowedTypes.test(contentType)) {
     throw new Error(`Unsupported file type: ${contentType}`)
   }
-  if (buffer.length > MAX_BYTES) {
+  if (size > MAX_BYTES) {
     throw new Error('File is larger than 10 MB')
   }
+}
 
+function buildKey(fileName, folder) {
   const ext = path.extname(fileName).toLowerCase()
   const base = safeSegment(path.basename(fileName, ext)) || 'file'
-  const key = objectPath || `${safeSegment(folder) || 'uploads'}/${base}-${randomUUID().slice(0, 8)}${ext}`
+  return `${safeSegment(folder) || 'uploads'}/${base}-${randomUUID().slice(0, 8)}${ext}`
+}
+
+export async function createSignedUpload({ fileName, contentType, size = 0, folder = 'uploads' }) {
+  validate({ contentType, size })
+  const key = buildKey(fileName, folder)
+  const { data, error } = await getSupabase().storage.from(MEDIA_BUCKET).createSignedUploadUrl(key)
+  if (error) throw new Error(`Supabase signed upload: ${error.message}`)
+  return { bucket: MEDIA_BUCKET, path: data.path, token: data.token, url: getPublicMediaUrl(data.path) }
+}
+
+export async function uploadMedia({ fileName, contentType, buffer, folder = 'uploads', objectPath }) {
+  validate({ contentType, size: buffer.length })
+  const key = objectPath || buildKey(fileName, folder)
 
   const { error } = await getSupabase().storage.from(MEDIA_BUCKET).upload(key, buffer, {
     contentType,
