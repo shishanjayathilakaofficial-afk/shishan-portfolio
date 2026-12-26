@@ -207,9 +207,13 @@ export const defaultContent = {
     {
       id: 'exp-hcb',
       company: 'Hemas Consumer Brands',
+      companyLogoUrl: '',
+      companyUrl: '',
       role: 'Automation & IoT Engineer',
+      employmentType: 'Full-time',
       location: 'Sri Lanka',
-      startDate: '2024',
+      workMode: 'On-site',
+      startDate: 'Jan 2024',
       endDate: 'Present',
       description:
         'Delivering plant automation, IIoT connectivity, and Industry 4.0 integrations across manufacturing lines.',
@@ -335,7 +339,13 @@ export function normalizeContent(raw = {}) {
 
   base.projects = withEnabled(base.projects)
   base.miniProjects = withEnabled(base.miniProjects)
-  base.experience = withEnabled(base.experience)
+  base.experience = withEnabled(base.experience).map((item) => ({
+    companyLogoUrl: '',
+    companyUrl: '',
+    employmentType: '',
+    workMode: '',
+    ...item,
+  }))
   base.stats = withEnabled(base.stats)
 
   return base

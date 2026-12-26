@@ -35,12 +35,17 @@ const emptyProject = {
 
 const emptyExperience = {
   company: '',
+  companyLogoUrl: '',
+  companyUrl: '',
   role: '',
+  employmentType: 'Full-time',
   location: '',
+  workMode: 'On-site',
   startDate: '',
   endDate: 'Present',
   description: '',
   highlights: '',
+  enabled: true,
   order: 1,
 }
 
@@ -263,12 +268,17 @@ export default function AdminDashboard() {
     setEditingExperienceId(item.id)
     setExperienceForm({
       company: item.company || '',
+      companyLogoUrl: item.companyLogoUrl || '',
+      companyUrl: item.companyUrl || '',
       role: item.role || '',
+      employmentType: item.employmentType || '',
       location: item.location || '',
+      workMode: item.workMode || '',
       startDate: item.startDate || '',
       endDate: item.endDate || 'Present',
       description: item.description || '',
       highlights: (item.highlights || []).join(', '),
+      enabled: item.enabled !== false,
       order: item.order || 1,
     })
     setTab('experience')
@@ -498,44 +508,125 @@ export default function AdminDashboard() {
           {tab === 'experience' && (
             <div className="adm-stack">
               <h2>{editingExperienceId ? 'Edit experience' : 'Add experience'}</h2>
+              <p className="adm-hint">
+                Add roles like LinkedIn. Using the same Company name automatically groups multiple roles under one
+                company timeline with total tenure.
+              </p>
               <div className="adm-grid">
-                {[
-                  ['role', 'Role'],
-                  ['company', 'Company'],
-                  ['location', 'Location'],
-                  ['startDate', 'Start'],
-                  ['endDate', 'End'],
-                  ['order', 'Order'],
-                ].map(([key, label]) => (
-                  <label key={key} className="adm-field">
-                    <span>{label}</span>
-                    <input
-                      type={key === 'order' ? 'number' : 'text'}
-                      value={experienceForm[key]}
-                      onChange={(e) =>
-                        setExperienceForm((p) => ({
-                          ...p,
-                          [key]: key === 'order' ? Number(e.target.value) : e.target.value,
-                        }))
-                      }
-                    />
-                  </label>
-                ))}
+                <label className="adm-field">
+                  <span>Role / Title</span>
+                  <input
+                    value={experienceForm.role}
+                    onChange={(e) => setExperienceForm((p) => ({ ...p, role: e.target.value }))}
+                    placeholder="Automation & IoT Engineer"
+                  />
+                </label>
+                <label className="adm-field">
+                  <span>Company</span>
+                  <input
+                    value={experienceForm.company}
+                    onChange={(e) => setExperienceForm((p) => ({ ...p, company: e.target.value }))}
+                    placeholder="Hemas Consumer Brands"
+                  />
+                </label>
+                <ImageField
+                  label="Company logo"
+                  folder="companies"
+                  value={experienceForm.companyLogoUrl}
+                  onChange={(url) => setExperienceForm((p) => ({ ...p, companyLogoUrl: url }))}
+                />
+                <label className="adm-field">
+                  <span>Company website / LinkedIn URL (optional)</span>
+                  <input
+                    value={experienceForm.companyUrl}
+                    onChange={(e) => setExperienceForm((p) => ({ ...p, companyUrl: e.target.value }))}
+                    placeholder="https://www.linkedin.com/company/..."
+                  />
+                </label>
+                <label className="adm-field">
+                  <span>Employment type</span>
+                  <select
+                    value={experienceForm.employmentType}
+                    onChange={(e) => setExperienceForm((p) => ({ ...p, employmentType: e.target.value }))}
+                  >
+                    <option value="">None</option>
+                    <option value="Full-time">Full-time</option>
+                    <option value="Part-time">Part-time</option>
+                    <option value="Internship">Internship</option>
+                    <option value="Contract">Contract</option>
+                    <option value="Freelance">Freelance</option>
+                    <option value="Self-employed">Self-employed</option>
+                  </select>
+                </label>
+                <label className="adm-field">
+                  <span>Work mode</span>
+                  <select
+                    value={experienceForm.workMode}
+                    onChange={(e) => setExperienceForm((p) => ({ ...p, workMode: e.target.value }))}
+                  >
+                    <option value="">None</option>
+                    <option value="On-site">On-site</option>
+                    <option value="Hybrid">Hybrid</option>
+                    <option value="Remote">Remote</option>
+                  </select>
+                </label>
+                <label className="adm-field">
+                  <span>Location</span>
+                  <input
+                    value={experienceForm.location}
+                    onChange={(e) => setExperienceForm((p) => ({ ...p, location: e.target.value }))}
+                    placeholder="Colombo, Sri Lanka"
+                  />
+                </label>
+                <label className="adm-field">
+                  <span>Start date</span>
+                  <input
+                    value={experienceForm.startDate}
+                    onChange={(e) => setExperienceForm((p) => ({ ...p, startDate: e.target.value }))}
+                    placeholder="Jan 2024"
+                  />
+                </label>
+                <label className="adm-field">
+                  <span>End date</span>
+                  <input
+                    value={experienceForm.endDate}
+                    onChange={(e) => setExperienceForm((p) => ({ ...p, endDate: e.target.value }))}
+                    placeholder="Present"
+                  />
+                </label>
+                <label className="adm-field">
+                  <span>Order</span>
+                  <input
+                    type="number"
+                    value={experienceForm.order}
+                    onChange={(e) => setExperienceForm((p) => ({ ...p, order: Number(e.target.value) }))}
+                  />
+                </label>
               </div>
               <label className="adm-field">
-                <span>Description</span>
+                <span>Description (start lines with &quot;- &quot; for bullet points)</span>
                 <textarea
-                  rows={3}
+                  rows={4}
                   value={experienceForm.description}
                   onChange={(e) => setExperienceForm((p) => ({ ...p, description: e.target.value }))}
+                  placeholder="- Led SCADA/HMI commissioning across packaging lines&#10;- Integrated machine vision checks with PLC reject logic"
                 />
               </label>
               <label className="adm-field">
-                <span>Highlights (comma separated)</span>
+                <span>Skills / Highlights (comma separated)</span>
                 <input
                   value={experienceForm.highlights}
                   onChange={(e) => setExperienceForm((p) => ({ ...p, highlights: e.target.value }))}
+                  placeholder="SCADA / HMI, Machine Vision, MQTT, OPC UA"
                 />
+              </label>
+              <label className="adm-check">
+                <input
+                  type="checkbox"
+                  checked={experienceForm.enabled !== false}
+                  onChange={(e) => setExperienceForm((p) => ({ ...p, enabled: e.target.checked }))}
+                />
+                Enabled (visible on site)
               </label>
               <div className="adm-actions">
                 <button
@@ -579,30 +670,57 @@ export default function AdminDashboard() {
 
               <h3>All experience</h3>
               <div className="adm-list">
-                {(experience || []).map((item) => (
-                  <article key={item.id} className="adm-list__item">
-                    <div>
-                      <strong>
-                        {item.role} · {item.company}
-                      </strong>
-                      <p>
-                        {item.startDate} — {item.endDate}
-                      </p>
-                    </div>
-                    <div className="adm-actions">
-                      <button type="button" className="lg-toolbar__btn" onClick={() => startEditExperience(item)}>
-                        <Icon name="compose" />
-                      </button>
-                      <button
-                        type="button"
-                        className="lg-toolbar__btn"
-                        onClick={() => run(() => api.deleteExperience(item.id), 'Experience deleted')}
-                      >
-                        <Icon name="trash" />
-                      </button>
-                    </div>
-                  </article>
-                ))}
+                {(experience || []).map((item) => {
+                  const isHidden = item.enabled === false
+                  return (
+                    <article key={item.id} className="adm-list__item">
+                      <div className="adm-list__lead">
+                        {item.companyLogoUrl ? (
+                          <img className="adm-image-field__thumb" src={item.companyLogoUrl} alt="" />
+                        ) : null}
+                        <div>
+                          <strong>
+                            {item.role} · {item.company} {isHidden ? '(Hidden)' : ''}
+                          </strong>
+                          <p>
+                            {item.startDate} — {item.endDate}
+                            {item.employmentType ? ` · ${item.employmentType}` : ''}
+                            {item.workMode ? ` · ${item.workMode}` : ''}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="adm-actions">
+                        <button
+                          type="button"
+                          className="lg lg--capsule lg--interactive lg-btn pf-btn-ghost"
+                          disabled={busy}
+                          onClick={() => {
+                            const nextEnabled = item.enabled === false
+                            return run(async () => {
+                              await api.updateExperience(item.id, { ...item, enabled: nextEnabled })
+                              if (editingExperienceId === item.id) {
+                                setExperienceForm((p) => ({ ...p, enabled: nextEnabled }))
+                              }
+                            }, nextEnabled ? 'Experience unhidden' : 'Experience hidden')
+                          }}
+                        >
+                          {isHidden ? 'Unhide' : 'Hide'}
+                        </button>
+                        <button type="button" className="lg-toolbar__btn" onClick={() => startEditExperience(item)} aria-label="Edit">
+                          <Icon name="compose" />
+                        </button>
+                        <button
+                          type="button"
+                          className="lg-toolbar__btn"
+                          onClick={() => run(() => api.deleteExperience(item.id), 'Experience deleted')}
+                          aria-label="Delete"
+                        >
+                          <Icon name="trash" />
+                        </button>
+                      </div>
+                    </article>
+                  )
+                })}
               </div>
             </div>
           )}

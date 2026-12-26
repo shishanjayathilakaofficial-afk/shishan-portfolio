@@ -107,18 +107,22 @@ create index if not exists projects_kind_order_idx on public.projects (kind, sor
 -- Experience
 -- ─────────────────────────────────────────────
 create table if not exists public.experience (
-  id          text primary key default gen_random_uuid()::text,
-  company     text not null default '',
-  role        text not null default '',
-  location    text not null default '',
-  start_date  text not null default '',
-  end_date    text not null default '',
-  description text not null default '',
-  highlights  text[] not null default '{}',
-  enabled     boolean not null default true,
-  sort_order  integer not null default 1,
-  created_at  timestamptz not null default now(),
-  updated_at  timestamptz not null default now()
+  id               text primary key default gen_random_uuid()::text,
+  company          text not null default '',
+  company_logo_url text not null default '',
+  company_url      text not null default '',
+  role             text not null default '',
+  employment_type  text not null default '',
+  location         text not null default '',
+  work_mode        text not null default '',
+  start_date       text not null default '',
+  end_date         text not null default '',
+  description      text not null default '',
+  highlights       text[] not null default '{}',
+  enabled          boolean not null default true,
+  sort_order       integer not null default 1,
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now()
 );
 
 -- ─────────────────────────────────────────────
@@ -156,6 +160,10 @@ create table if not exists public.tech_items (
 alter table public.skills     add column if not exists project_ids text[] not null default '{}';
 alter table public.tech_areas add column if not exists project_ids text[] not null default '{}';
 alter table public.tech_items add column if not exists project_ids text[] not null default '{}';
+alter table public.experience add column if not exists company_logo_url text not null default '';
+alter table public.experience add column if not exists company_url      text not null default '';
+alter table public.experience add column if not exists employment_type  text not null default '';
+alter table public.experience add column if not exists work_mode        text not null default '';
 
 create index if not exists tech_items_area_order_idx on public.tech_items (area_id, sort_order);
 

@@ -24,9 +24,9 @@ export default function HomePage() {
     <SiteShell>
       {show('hero') ? <Hero /> : null}
       {show('stats') ? <Stats /> : null}
+      {show('experience') ? <Experience mode="home" limit={Number(home.experienceLimit) || 4} /> : null}
       {show('projects') ? <Projects mode="home" limit={Number(home.projectsLimit) || 3} /> : null}
       {show('miniProjects') ? <MiniProjects mode="home" limit={Number(home.miniProjectsLimit) || 3} /> : null}
-      {show('experience') ? <Experience mode="home" limit={Number(home.experienceLimit) || 2} /> : null}
       {show('skills') ? <Skills mode="home" limit={Number(home.skillsLimit) || 4} /> : null}
       {show('techAreas') ? <TechAreas mode="home" limit={Number(home.techAreasLimit) || 4} /> : null}
       {show('about') ? <About /> : null}

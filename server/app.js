@@ -291,8 +291,12 @@ app.post('/api/experience', authMiddleware, async (req, res) => {
   const item = {
     id: req.body?.id || randomUUID(),
     company: req.body?.company || 'Company',
+    companyLogoUrl: req.body?.companyLogoUrl || '',
+    companyUrl: req.body?.companyUrl || '',
     role: req.body?.role || 'Role',
+    employmentType: req.body?.employmentType || '',
     location: req.body?.location || '',
+    workMode: req.body?.workMode || '',
     startDate: req.body?.startDate || '',
     endDate: req.body?.endDate || 'Present',
     description: req.body?.description || '',

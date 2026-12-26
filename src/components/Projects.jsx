@@ -21,9 +21,12 @@ export default function Projects({ mode = 'page', limit }) {
     const el = document.getElementById(`project-${targetId}`)
     if (!el) return
     el.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    setHighlightedId(targetId)
-    const timer = window.setTimeout(() => setHighlightedId(''), 2600)
-    return () => window.clearTimeout(timer)
+    const start = window.setTimeout(() => setHighlightedId(targetId), 0)
+    const clear = window.setTimeout(() => setHighlightedId(''), 2600)
+    return () => {
+      window.clearTimeout(start)
+      window.clearTimeout(clear)
+    }
   }, [hash, mode, items.length])
 
   if (!items.length) return null
