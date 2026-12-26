@@ -44,6 +44,7 @@ export function ContentProvider({ children }) {
       sections: content.sections || {},
       homepage: content.homepage || {},
       siteIcons: content.siteIcons || {},
+      cvConfig: content.cvConfig || {},
       navLinks: content.navLinks || [],
     }),
     [content, loading, error, refresh],

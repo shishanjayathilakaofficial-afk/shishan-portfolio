@@ -75,6 +75,7 @@ export const api = {
   saveSections: (sections) => request('/api/content/sections', { method: 'PUT', body: { sections }, auth: true }),
   saveHomepage: (homepage) => request('/api/content/homepage', { method: 'PUT', body: { homepage }, auth: true }),
   saveSiteIcons: (siteIcons) => request('/api/content/icons', { method: 'PUT', body: { siteIcons }, auth: true }),
+  saveCvConfig: (cvConfig) => request('/api/content/cv', { method: 'PUT', body: { cvConfig }, auth: true }),
   saveTechAreas: (techAreas) => request('/api/tech-areas', { method: 'PUT', body: { techAreas }, auth: true }),
   createTechArea: (payload) => request('/api/tech-areas', { method: 'POST', body: payload, auth: true }),
   updateTechArea: (id, payload) => request(`/api/tech-areas/${id}`, { method: 'PUT', body: payload, auth: true }),

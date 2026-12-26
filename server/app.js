@@ -201,6 +201,14 @@ app.put('/api/content/icons', authMiddleware, async (req, res) => {
   res.json(next.siteIcons)
 })
 
+app.put('/api/content/cv', authMiddleware, async (req, res) => {
+  const current = await readContent()
+  const incoming = req.body?.cvConfig || req.body || {}
+  const cvConfig = { ...(current.cvConfig || {}), ...incoming }
+  const next = await updateContent({ cvConfig })
+  res.json(next.cvConfig)
+})
+
 app.put('/api/tech-areas', authMiddleware, async (req, res) => {
   const techAreas = Array.isArray(req.body?.techAreas) ? req.body.techAreas : []
   const next = await updateContent({ techAreas })

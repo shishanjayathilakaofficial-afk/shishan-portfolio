@@ -4,8 +4,9 @@ import { api, clearToken } from '../../api/client'
 import Backdrop from '../../components/Backdrop'
 import Icon from '../../components/Icon'
 import { useContent } from '../../context/ContentContext'
-import { computeKpiResult } from '../../lib/projectKpis'
+import { computeKpiResult, getProjectKpis } from '../../lib/projectKpis'
 import { resolveStatItem } from '../../lib/stats'
+import AdminCv from './AdminCv'
 import AdminHomepage from './AdminHomepage'
 import AdminIcons from './AdminIcons'
 import AdminTechAreas from './AdminTechAreas'
@@ -23,6 +24,7 @@ const tabs = [
   { id: 'skills', label: 'Skills', icon: 'zap' },
   { id: 'tech', label: 'Technologies', icon: 'cpu' },
   { id: 'icons', label: 'Icons', icon: 'settings' },
+  { id: 'cv', label: 'ATS CV', icon: 'file-text' },
   { id: 'visibility', label: 'Visibility', icon: 'toggle' },
   { id: 'stats', label: 'Stats', icon: 'chart-bar' },
 ]
@@ -79,6 +81,47 @@ function normalizeKpisForm(kpis) {
     quality: norm(kpis?.quality, '% FPY', false),
     cost: norm(kpis?.cost, 'LKR / month', true),
   }
+}
+
+function prefillKpisForEdit(item) {
+  const resolved = getProjectKpis(item)
+  const map = {}
+  for (const k of resolved) {
+    map[k.key] = {
+      before: k.before ?? '',
+      after: k.after ?? '',
+      unit: k.unit || '',
+      lowerIsBetter: Boolean(k.lowerIsBetter),
+      beforeNote: k.beforeNote || '',
+      afterNote: k.afterNote || '',
+      rationale: k.rationale || '',
+      value: k.value || '',
+    }
+  }
+  return normalizeKpisForm({ ...map, ...(item?.kpis || {}) })
+}
+
+function serializeKpisForSave(kpis) {
+  const norm = normalizeKpisForm(kpis)
+  const parseNum = (v) => {
+    if (v === '' || v === null || v === undefined) return ''
+    const n = Number(String(v).replace(/,/g, '').trim())
+    return Number.isFinite(n) ? n : ''
+  }
+  const out = {}
+  for (const key of ['productivity', 'quality', 'cost']) {
+    const slot = norm[key]
+    out[key] = {
+      before: parseNum(slot.before),
+      after: parseNum(slot.after),
+      unit: String(slot.unit || '').trim(),
+      lowerIsBetter: key === 'cost' ? true : Boolean(slot.lowerIsBetter),
+      beforeNote: String(slot.beforeNote || '').trim(),
+      afterNote: String(slot.afterNote || '').trim(),
+      rationale: String(slot.rationale || '').trim(),
+    }
+  }
+  return out
 }
 
 function splitCsv(value) {
@@ -375,6 +418,7 @@ function ProjectEditor({
       <div className="adm-list">
         {(list || []).map((item) => {
           const isHidden = item.enabled === false
+          const itemKpis = getProjectKpis(item)
           return (
             <article key={item.id} className="adm-list__item">
               <div className="adm-list__lead">
@@ -388,6 +432,18 @@ function ProjectEditor({
                   <p>
                     {item.category} · order {item.order}
                   </p>
+                  {itemKpis.length ? (
+                    <div className="adm-list__kpis">
+                      {itemKpis.map((k) => (
+                        <span key={k.key} className={`adm-list__kpi pf-kpi-pill--${k.key}`}>
+                          <Icon name={k.icon} className="ic" />
+                          <span>
+                            {k.shortLabel}: <strong>{k.cardValue}</strong>
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               </div>
               <div className="adm-actions">
@@ -478,7 +534,7 @@ export default function AdminDashboard() {
       challenge: item.challenge || '',
       solution: item.solution || '',
       impact: item.impact || '',
-      kpis: normalizeKpisForm(item.kpis),
+      kpis: prefillKpisForEdit(item),
       ndaProtected: item.ndaProtected !== false,
       featured: item.featured !== false,
       enabled: item.enabled !== false,
@@ -501,7 +557,7 @@ export default function AdminDashboard() {
       challenge: item.challenge || '',
       solution: item.solution || '',
       impact: item.impact || '',
-      kpis: normalizeKpisForm(item.kpis),
+      kpis: prefillKpisForEdit(item),
       ndaProtected: item.ndaProtected === true,
       featured: item.featured !== false,
       enabled: item.enabled !== false,
@@ -704,6 +760,7 @@ export default function AdminDashboard() {
                     ...projectForm,
                     architecture: splitCsv(projectForm.architecture),
                     metrics: splitCsv(projectForm.metrics),
+                    kpis: serializeKpisForSave(projectForm.kpis),
                   }
                   if (editingProjectId) {
                     await api.updateProject(editingProjectId, payload)
@@ -747,6 +804,7 @@ export default function AdminDashboard() {
                     ...miniForm,
                     architecture: splitCsv(miniForm.architecture),
                     metrics: splitCsv(miniForm.metrics),
+                    kpis: serializeKpisForSave(miniForm.kpis),
                   }
                   if (editingMiniId) {
                     await api.updateMiniProject(editingMiniId, payload)
@@ -1121,6 +1179,8 @@ export default function AdminDashboard() {
           {tab === 'tech' && <AdminTechAreas busy={busy} run={run} />}
 
           {tab === 'icons' && <AdminIcons busy={busy} run={run} />}
+
+          {tab === 'cv' && <AdminCv busy={busy} run={run} />}
 
           {tab === 'visibility' && <AdminVisibility busy={busy} run={run} />}
 

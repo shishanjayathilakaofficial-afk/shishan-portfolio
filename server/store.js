@@ -201,6 +201,7 @@ const settingKeys = {
   navLinks: 'nav_links',
   siteIcons: 'site_icons',
   projectDetails: 'project_details',
+  cvConfig: 'cv_config',
 }
 
 function check(result, label) {
@@ -234,10 +235,30 @@ function readLocalContent() {
   return normalizeContent(defaultContent)
 }
 
+async function upsertResilient(table, rows) {
+  const db = getSupabase()
+  let payload = rows.map((r) => ({ ...r }))
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const res = await db.from(table).upsert(payload, { onConflict: 'id' })
+    if (!res.error) return res.data
+    const match = res.error.message?.match(/Could not find the '([^']+)' column/i)
+    if (!match) {
+      throw new Error(`Supabase upsert ${table}: ${res.error.message}`)
+    }
+    const missingCol = match[1]
+    payload = payload.map((row) => {
+      const next = { ...row }
+      delete next[missingCol]
+      return next
+    })
+  }
+  throw new Error(`Supabase upsert ${table}: too many missing columns`)
+}
+
 async function syncTable(table, rows, scope) {
   const db = getSupabase()
   if (rows.length) {
-    check(await db.from(table).upsert(rows, { onConflict: 'id' }), `upsert ${table}`)
+    await upsertResilient(table, rows)
   }
   let query = db.from(table).select('id')
   if (scope) query = query.eq(scope.column, scope.value)
@@ -286,6 +307,7 @@ function extractProjectDetails(content) {
   for (const p of [...(content.projects || []), ...(content.miniProjects || [])]) {
     if (!p?.id) continue
     const entry = {
+      icon: p.icon || '',
       challenge: p.challenge || '',
       solution: p.solution || '',
       impact: p.impact || '',
@@ -308,6 +330,7 @@ function extractProjectDetails(content) {
         ),
     )
     if (
+      entry.icon ||
       entry.challenge ||
       entry.solution ||
       entry.impact ||
@@ -397,6 +420,7 @@ export async function readContent() {
     homepage: settings.homepage,
     navLinks: settings.nav_links,
     siteIcons: settings.site_icons,
+    cvConfig: settings.cv_config,
     stats: (statsRes.data || []).map(mappers.stats.fromRow),
     skills: (skillsRes.data || []).map(mappers.skills.fromRow),
     projects: projects.filter((p) => p.kind === 'corporate').map(attachDetails),
@@ -414,6 +438,7 @@ export async function writeContent(next) {
     'homepage',
     'navLinks',
     'siteIcons',
+    'cvConfig',
     'stats',
     'skills',
     'projects',

@@ -55,6 +55,10 @@ export default function Hero({ showExperience = false, experienceLimit = 4 }) {
             View My Work
             <Icon name={siteIcons?.heroWork || 'chevron-right'} className="ic" />
           </Link>
+          <Link to="/cv" className="lg lg--capsule lg--interactive lg-btn pf-btn-ghost">
+            <Icon name="file-text" className="ic" />
+            ATS CV
+          </Link>
           {cvReady ? (
             <a
               href={profile.cvUrl}
@@ -63,14 +67,9 @@ export default function Hero({ showExperience = false, experienceLimit = 4 }) {
               className="lg lg--capsule lg--interactive lg-btn pf-btn-ghost"
             >
               <Icon name={siteIcons?.heroCv || 'download'} className="ic" />
-              Download CV
+              Download PDF
             </a>
-          ) : (
-            <Link to="/contact" className="lg lg--capsule lg--interactive lg-btn pf-btn-ghost">
-              <Icon name={siteIcons?.contactSend || 'send'} className="ic" />
-              Get in Touch
-            </Link>
-          )}
+          ) : null}
         </div>
       </div>
 

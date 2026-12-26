@@ -37,6 +37,7 @@ function getRouteMeta(pathname) {
   if (pathname.startsWith('/technologies/')) return { index: 5, depth: 2 }
   if (pathname === '/about') return { index: 6, depth: 1 }
   if (pathname === '/contact') return { index: 7, depth: 1 }
+  if (pathname === '/cv') return { index: 6, depth: 2 }
   return { index: 0, depth: 1 }
 }
 
