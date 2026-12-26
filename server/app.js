@@ -130,8 +130,16 @@ app.post('/api/mini-projects', authMiddleware, async (req, res) => {
     title: req.body?.title || 'Untitled mini project',
     category: req.body?.category || 'Mini',
     description: req.body?.description || '',
+    icon: req.body?.icon || '',
     imageUrl: req.body?.imageUrl || '',
     link: req.body?.link || '',
+    challenge: req.body?.challenge || '',
+    solution: req.body?.solution || '',
+    impact: req.body?.impact || '',
+    architecture: Array.isArray(req.body?.architecture) ? req.body.architecture : [],
+    metrics: Array.isArray(req.body?.metrics) ? req.body.metrics : [],
+    kpis: req.body?.kpis && typeof req.body.kpis === 'object' ? req.body.kpis : undefined,
+    ndaProtected: req.body?.ndaProtected === true,
     featured: req.body?.featured !== false,
     enabled: req.body?.enabled !== false,
     order: Number(req.body?.order ?? miniProjects.length + 1),
@@ -184,6 +192,13 @@ app.put('/api/content/homepage', authMiddleware, async (req, res) => {
   const homepage = { ...current.homepage, ...(req.body?.homepage || req.body || {}) }
   const next = await updateContent({ homepage })
   res.json(next.homepage)
+})
+
+app.put('/api/content/icons', authMiddleware, async (req, res) => {
+  const current = await readContent()
+  const siteIcons = { ...current.siteIcons, ...(req.body?.siteIcons || req.body || {}) }
+  const next = await updateContent({ siteIcons })
+  res.json(next.siteIcons)
 })
 
 app.put('/api/tech-areas', authMiddleware, async (req, res) => {
@@ -250,8 +265,16 @@ app.post('/api/projects', authMiddleware, async (req, res) => {
     title: req.body?.title || 'Untitled project',
     category: req.body?.category || 'General',
     description: req.body?.description || '',
+    icon: req.body?.icon || '',
     imageUrl: req.body?.imageUrl || '',
     link: req.body?.link || '',
+    challenge: req.body?.challenge || '',
+    solution: req.body?.solution || '',
+    impact: req.body?.impact || '',
+    architecture: Array.isArray(req.body?.architecture) ? req.body.architecture : [],
+    metrics: Array.isArray(req.body?.metrics) ? req.body.metrics : [],
+    kpis: req.body?.kpis && typeof req.body.kpis === 'object' ? req.body.kpis : undefined,
+    ndaProtected: req.body?.ndaProtected !== false,
     featured: req.body?.featured !== false,
     enabled: req.body?.enabled !== false,
     order: Number(req.body?.order ?? projects.length + 1),

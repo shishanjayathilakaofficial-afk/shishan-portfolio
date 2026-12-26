@@ -4,9 +4,13 @@ import { api, clearToken } from '../../api/client'
 import Backdrop from '../../components/Backdrop'
 import Icon from '../../components/Icon'
 import { useContent } from '../../context/ContentContext'
+import { computeKpiResult } from '../../lib/projectKpis'
+import { resolveStatItem } from '../../lib/stats'
 import AdminHomepage from './AdminHomepage'
+import AdminIcons from './AdminIcons'
 import AdminTechAreas from './AdminTechAreas'
 import AdminVisibility from './AdminVisibility'
+import IconPicker from './IconPicker'
 import ImageField from './ImageField'
 import ProjectPicker from './ProjectPicker'
 
@@ -18,19 +22,71 @@ const tabs = [
   { id: 'experience', label: 'Experience', icon: 'calendar' },
   { id: 'skills', label: 'Skills', icon: 'zap' },
   { id: 'tech', label: 'Technologies', icon: 'cpu' },
+  { id: 'icons', label: 'Icons', icon: 'settings' },
   { id: 'visibility', label: 'Visibility', icon: 'toggle' },
   { id: 'stats', label: 'Stats', icon: 'chart-bar' },
 ]
+
+const emptyKpiSlot = (unit = '', lowerIsBetter = false) => ({
+  before: '',
+  after: '',
+  unit,
+  lowerIsBetter,
+  beforeNote: '',
+  afterNote: '',
+  rationale: '',
+  value: '',
+})
+
+const emptyKpis = {
+  productivity: emptyKpiSlot('units/min', false),
+  quality: emptyKpiSlot('% FPY', false),
+  cost: emptyKpiSlot('LKR / month', true),
+}
 
 const emptyProject = {
   title: '',
   category: '',
   description: '',
+  icon: '',
   imageUrl: '',
   link: '',
+  architecture: '',
+  metrics: '',
+  challenge: '',
+  solution: '',
+  impact: '',
+  kpis: emptyKpis,
+  ndaProtected: true,
   featured: true,
   enabled: true,
   order: 1,
+}
+
+function normalizeKpisForm(kpis) {
+  const norm = (slot, fallbackUnit, fallbackLower) => ({
+    before: slot?.before ?? '',
+    after: slot?.after ?? '',
+    unit: slot?.unit || fallbackUnit,
+    lowerIsBetter: typeof slot?.lowerIsBetter === 'boolean' ? slot.lowerIsBetter : fallbackLower,
+    beforeNote: slot?.beforeNote || '',
+    afterNote: slot?.afterNote || '',
+    rationale: slot?.rationale || '',
+    value: slot?.value || '',
+  })
+  return {
+    productivity: norm(kpis?.productivity, 'units/min', false),
+    quality: norm(kpis?.quality, '% FPY', false),
+    cost: norm(kpis?.cost, 'LKR / month', true),
+  }
+}
+
+function splitCsv(value) {
+  if (Array.isArray(value)) return value.filter(Boolean)
+  return String(value || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
 }
 
 const emptyExperience = {
@@ -93,6 +149,12 @@ function ProjectEditor({
           value={form.imageUrl}
           onChange={(url) => setForm((p) => ({ ...p, imageUrl: url }))}
         />
+        <IconPicker
+          label="Project icon"
+          value={form.icon}
+          fallback={title.includes('mini') ? 'cpu' : 'factory'}
+          onChange={(icon) => setForm((p) => ({ ...p, icon }))}
+        />
         <label className="adm-field">
           <span>Link</span>
           <input value={form.link} onChange={(e) => setForm((p) => ({ ...p, link: e.target.value }))} />
@@ -113,6 +175,169 @@ function ProjectEditor({
           value={form.description}
           onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
         />
+      </label>
+      <div className="adm-grid">
+        <label className="adm-field">
+          <span>Architecture pipeline (comma separated)</span>
+          <input
+            value={form.architecture}
+            onChange={(e) => setForm((p) => ({ ...p, architecture: e.target.value }))}
+            placeholder="Vision Cam, Edge Inference, PLC Reject, SCADA HMI"
+          />
+        </label>
+        <label className="adm-field">
+          <span>Key engineering metrics (comma separated)</span>
+          <input
+            value={form.metrics}
+            onChange={(e) => setForm((p) => ({ ...p, metrics: e.target.value }))}
+            placeholder="Sub-50ms handshake, 24/7 line availability, Zero false stops"
+          />
+        </label>
+      </div>
+      <label className="adm-field">
+        <span>Engineering Challenge (case study)</span>
+        <textarea
+          rows={2}
+          value={form.challenge}
+          onChange={(e) => setForm((p) => ({ ...p, challenge: e.target.value }))}
+          placeholder="What industrial problem, reliability constraint, or bottleneck had to be solved?"
+        />
+      </label>
+      <label className="adm-field">
+        <span>Architecture & Implementation (case study)</span>
+        <textarea
+          rows={2}
+          value={form.solution}
+          onChange={(e) => setForm((p) => ({ ...p, solution: e.target.value }))}
+          placeholder="Protocols, PLC/SCADA interfaces, edge software, safety interlocks, and verification approach..."
+        />
+      </label>
+      <label className="adm-field">
+        <span>Operational Impact (case study)</span>
+        <textarea
+          rows={2}
+          value={form.impact}
+          onChange={(e) => setForm((p) => ({ ...p, impact: e.target.value }))}
+          placeholder="Measurable improvements for operators, maintenance, quality, or uptime..."
+        />
+      </label>
+      <div className="adm-kpi-editor">
+        <h3>Impact KPIs (Before → Now · Auto % & LKR)</h3>
+        <p className="adm-hint">
+          Enter <strong>Before</strong> and <strong>Now</strong> figures plus how it ran before vs. now. Productivity
+          &amp; Quality automatically calculate <strong>% improvement</strong>, and Cost automatically calculates{' '}
+          <strong>LKR saved</strong>.
+        </p>
+        {[
+          { key: 'productivity', label: 'Productivity Improvement (%)', unitPh: 'units/min or min/setup', isCost: false },
+          { key: 'quality', label: 'Quality Improvement (%)', unitPh: '% FPY or defects/1k', isCost: false },
+          { key: 'cost', label: 'Cost Savings (LKR)', unitPh: 'LKR / month or LKR / year', isCost: true },
+        ].map(({ key, label, unitPh, isCost }) => {
+          const kpisObj = normalizeKpisForm(form.kpis)
+          const entry = kpisObj[key]
+          const preview = computeKpiResult(key, entry)
+          const updateKpi = (field, val) =>
+            setForm((p) => {
+              const cur = normalizeKpisForm(p.kpis)
+              return {
+                ...p,
+                kpis: {
+                  ...cur,
+                  [key]: { ...cur[key], [field]: val },
+                },
+              }
+            })
+          return (
+            <div key={key} className="adm-kpi-card">
+              <div className="adm-kpi-card__head">
+                <strong>{label}</strong>
+                {preview.hasComparison ? (
+                  <span className="adm-kpi-card__preview">
+                    Auto: {preview.heroValue} ({preview.subBadge})
+                  </span>
+                ) : (
+                  <span className="adm-hint">Enter Before &amp; Now numbers to auto-calculate</span>
+                )}
+              </div>
+              <div className="adm-kpi-card__nums">
+                <label className="adm-field">
+                  <span>{isCost ? 'Before (LKR)' : 'Before (number)'}</span>
+                  <input
+                    type="number"
+                    step="any"
+                    value={entry.before}
+                    placeholder={isCost ? '485000' : '120'}
+                    onChange={(e) => updateKpi('before', e.target.value)}
+                  />
+                </label>
+                <label className="adm-field">
+                  <span>{isCost ? 'Now (LKR)' : 'Now (number)'}</span>
+                  <input
+                    type="number"
+                    step="any"
+                    value={entry.after}
+                    placeholder={isCost ? '378000' : '149'}
+                    onChange={(e) => updateKpi('after', e.target.value)}
+                  />
+                </label>
+                <label className="adm-field">
+                  <span>Unit / Period</span>
+                  <input
+                    value={entry.unit}
+                    placeholder={unitPh}
+                    onChange={(e) => updateKpi('unit', e.target.value)}
+                  />
+                </label>
+              </div>
+              {!isCost ? (
+                <label className="adm-check">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(entry.lowerIsBetter)}
+                    onChange={(e) => updateKpi('lowerIsBetter', e.target.checked)}
+                  />
+                  Lower number is better (e.g., setup time, fault minutes, defect count)
+                </label>
+              ) : null}
+              <div className="adm-grid">
+                <label className="adm-field">
+                  <span>Before — How it was going</span>
+                  <textarea
+                    rows={2}
+                    value={entry.beforeNote}
+                    placeholder="Describe the previous workflow or pain point..."
+                    onChange={(e) => updateKpi('beforeNote', e.target.value)}
+                  />
+                </label>
+                <label className="adm-field">
+                  <span>Now — How it&apos;s going</span>
+                  <textarea
+                    rows={2}
+                    value={entry.afterNote}
+                    placeholder="Describe the improved automated state..."
+                    onChange={(e) => updateKpi('afterNote', e.target.value)}
+                  />
+                </label>
+              </div>
+              <label className="adm-field">
+                <span>Rationalization summary (optional)</span>
+                <input
+                  value={entry.rationale}
+                  placeholder="Short engineering justification for the improvement..."
+                  onChange={(e) => updateKpi('rationale', e.target.value)}
+                />
+              </label>
+            </div>
+          )
+        })}
+      </div>
+      <label className="adm-check">
+        <input
+          type="checkbox"
+          checked={form.ndaProtected !== false}
+          onChange={(e) => setForm((p) => ({ ...p, ndaProtected: e.target.checked }))}
+        />
+        NDA-Safe Industrial Delivery badge (recommended for corporate projects)
       </label>
       <label className="adm-check">
         <input
@@ -152,13 +377,18 @@ function ProjectEditor({
           const isHidden = item.enabled === false
           return (
             <article key={item.id} className="adm-list__item">
-              <div>
-                <strong>
-                  {item.title} {isHidden ? '(Hidden)' : ''}
-                </strong>
-                <p>
-                  {item.category} · order {item.order}
-                </p>
+              <div className="adm-list__lead">
+                <span className="adm-icon-field__preview">
+                  <Icon name={item.icon || (title.includes('mini') ? 'cpu' : 'factory')} className="ic" />
+                </span>
+                <div>
+                  <strong>
+                    {item.title} {isHidden ? '(Hidden)' : ''}
+                  </strong>
+                  <p>
+                    {item.category} · order {item.order}
+                  </p>
+                </div>
               </div>
               <div className="adm-actions">
                 <button
@@ -240,8 +470,16 @@ export default function AdminDashboard() {
       title: item.title || '',
       category: item.category || '',
       description: item.description || '',
+      icon: item.icon || '',
       imageUrl: item.imageUrl || '',
       link: item.link || '',
+      architecture: (item.architecture || []).join(', '),
+      metrics: (item.metrics || []).join(', '),
+      challenge: item.challenge || '',
+      solution: item.solution || '',
+      impact: item.impact || '',
+      kpis: normalizeKpisForm(item.kpis),
+      ndaProtected: item.ndaProtected !== false,
       featured: item.featured !== false,
       enabled: item.enabled !== false,
       order: item.order || 1,
@@ -255,8 +493,16 @@ export default function AdminDashboard() {
       title: item.title || '',
       category: item.category || '',
       description: item.description || '',
+      icon: item.icon || '',
       imageUrl: item.imageUrl || '',
       link: item.link || '',
+      architecture: (item.architecture || []).join(', '),
+      metrics: (item.metrics || []).join(', '),
+      challenge: item.challenge || '',
+      solution: item.solution || '',
+      impact: item.impact || '',
+      kpis: normalizeKpisForm(item.kpis),
+      ndaProtected: item.ndaProtected === true,
       featured: item.featured !== false,
       enabled: item.enabled !== false,
       order: item.order || 1,
@@ -352,7 +598,6 @@ export default function AdminDashboard() {
                   ['companyRole', 'Company role'],
                   ['experienceYears', 'Years'],
                   ['email', 'Email link'],
-                  ['linkedin', 'LinkedIn'],
                   ['github', 'GitHub'],
                   ['contactHeadline', 'Contact headline'],
                 ].map(([key, label]) => (
@@ -455,11 +700,16 @@ export default function AdminDashboard() {
               onDelete={(id) => run(() => api.deleteProject(id), 'Corporate project deleted')}
               onSave={() =>
                 run(async () => {
+                  const payload = {
+                    ...projectForm,
+                    architecture: splitCsv(projectForm.architecture),
+                    metrics: splitCsv(projectForm.metrics),
+                  }
                   if (editingProjectId) {
-                    await api.updateProject(editingProjectId, projectForm)
+                    await api.updateProject(editingProjectId, payload)
                     setEditingProjectId(null)
                   } else {
-                    await api.createProject(projectForm)
+                    await api.createProject(payload)
                   }
                   setProjectForm(emptyProject)
                 }, editingProjectId ? 'Corporate project updated' : 'Corporate project added')
@@ -493,11 +743,16 @@ export default function AdminDashboard() {
               onDelete={(id) => run(() => api.deleteMiniProject(id), 'Mini project deleted')}
               onSave={() =>
                 run(async () => {
+                  const payload = {
+                    ...miniForm,
+                    architecture: splitCsv(miniForm.architecture),
+                    metrics: splitCsv(miniForm.metrics),
+                  }
                   if (editingMiniId) {
-                    await api.updateMiniProject(editingMiniId, miniForm)
+                    await api.updateMiniProject(editingMiniId, payload)
                     setEditingMiniId(null)
                   } else {
-                    await api.createMiniProject(miniForm)
+                    await api.createMiniProject(payload)
                   }
                   setMiniForm(emptyProject)
                 }, editingMiniId ? 'Mini project updated' : 'Mini project added')
@@ -509,8 +764,8 @@ export default function AdminDashboard() {
             <div className="adm-stack">
               <h2>{editingExperienceId ? 'Edit experience' : 'Add experience'}</h2>
               <p className="adm-hint">
-                Add roles like LinkedIn. Using the same Company name automatically groups multiple roles under one
-                company timeline with total tenure.
+                Add career roles and company history. Using the same Company name automatically groups multiple roles
+                under one company timeline with total tenure.
               </p>
               <div className="adm-grid">
                 <label className="adm-field">
@@ -536,11 +791,11 @@ export default function AdminDashboard() {
                   onChange={(url) => setExperienceForm((p) => ({ ...p, companyLogoUrl: url }))}
                 />
                 <label className="adm-field">
-                  <span>Company website / LinkedIn URL (optional)</span>
+                  <span>Company website URL (optional)</span>
                   <input
                     value={experienceForm.companyUrl}
                     onChange={(e) => setExperienceForm((p) => ({ ...p, companyUrl: e.target.value }))}
-                    placeholder="https://www.linkedin.com/company/..."
+                    placeholder="https://company.com"
                   />
                 </label>
                 <label className="adm-field">
@@ -749,14 +1004,12 @@ export default function AdminDashboard() {
                     placeholder="Skilled"
                   />
                 </label>
-                <label className="adm-field">
-                  <span>Icon name</span>
-                  <input
-                    value={skillForm.icon}
-                    onChange={(e) => setSkillForm((p) => ({ ...p, icon: e.target.value }))}
-                    placeholder="plug"
-                  />
-                </label>
+                <IconPicker
+                  label="Skill icon"
+                  value={skillForm.icon}
+                  fallback="zap"
+                  onChange={(icon) => setSkillForm((p) => ({ ...p, icon }))}
+                />
                 <ImageField
                   label="Logo (optional)"
                   folder="skills"
@@ -867,48 +1120,59 @@ export default function AdminDashboard() {
 
           {tab === 'tech' && <AdminTechAreas busy={busy} run={run} />}
 
+          {tab === 'icons' && <AdminIcons busy={busy} run={run} />}
+
           {tab === 'visibility' && <AdminVisibility busy={busy} run={run} />}
 
           {tab === 'stats' && (
             <div className="adm-stack">
               <h2>Homepage stats</h2>
-              {(statsForm || []).map((item, index) => (
-                <div key={item.id || index} className="adm-grid">
-                  <label className="adm-field">
-                    <span>Value</span>
-                    <input
-                      value={item.value}
-                      onChange={(e) =>
-                        setStatsForm((list) =>
-                          list.map((row, i) => (i === index ? { ...row, value: e.target.value } : row)),
-                        )
-                      }
-                    />
-                  </label>
-                  <label className="adm-field">
-                    <span>Label</span>
-                    <input
-                      value={item.label}
-                      onChange={(e) =>
-                        setStatsForm((list) =>
-                          list.map((row, i) => (i === index ? { ...row, label: e.target.value } : row)),
-                        )
-                      }
-                    />
-                  </label>
-                  <label className="adm-field">
-                    <span>Icon</span>
-                    <input
+              <p className="adm-hint">
+                Projects, Years Experience, Core Domains, and Technologies automatically update live from your
+                actual portfolio data and dates.
+              </p>
+              {(statsForm || []).map((item, index) => {
+                const live = resolveStatItem(item, content)
+                return (
+                  <div key={item.id || index} className="adm-stat-row">
+                    <div className="adm-grid">
+                      <label className="adm-field">
+                        <span>{live.auto ? `Value (${live.sourceLabel})` : 'Value'}</span>
+                        <input
+                          value={live.auto ? live.value : item.value}
+                          disabled={live.auto}
+                          title={live.title}
+                          onChange={(e) =>
+                            setStatsForm((list) =>
+                              list.map((row, i) => (i === index ? { ...row, value: e.target.value } : row)),
+                            )
+                          }
+                        />
+                      </label>
+                      <label className="adm-field">
+                        <span>Label</span>
+                        <input
+                          value={item.label}
+                          onChange={(e) =>
+                            setStatsForm((list) =>
+                              list.map((row, i) => (i === index ? { ...row, label: e.target.value } : row)),
+                            )
+                          }
+                        />
+                      </label>
+                    </div>
+                    {live.auto ? <p className="adm-hint">Live sync: {live.title}</p> : null}
+                    <IconPicker
+                      label="Stat icon"
                       value={item.icon}
-                      onChange={(e) =>
-                        setStatsForm((list) =>
-                          list.map((row, i) => (i === index ? { ...row, icon: e.target.value } : row)),
-                        )
+                      fallback="grid"
+                      onChange={(icon) =>
+                        setStatsForm((list) => list.map((row, i) => (i === index ? { ...row, icon } : row)))
                       }
                     />
-                  </label>
-                </div>
-              ))}
+                  </div>
+                )
+              })}
               <button
                 type="button"
                 className="lg lg--capsule lg--interactive lg-btn pf-btn-primary"

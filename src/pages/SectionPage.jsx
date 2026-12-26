@@ -4,7 +4,6 @@ import Contact from '../components/Contact'
 import Experience from '../components/Experience'
 import MiniProjects from '../components/MiniProjects'
 import Projects from '../components/Projects'
-import SiteShell from '../components/SiteShell'
 import Skills from '../components/Skills'
 import TechAreas from '../components/TechAreas'
 import { useContent } from '../context/ContentContext'
@@ -31,12 +30,12 @@ export default function SectionPage({ slug }) {
   if (!sectionOn(sections, page.key)) return <Navigate to="/" replace />
 
   return (
-    <SiteShell>
+    <>
       <div className="pf-page-head">
         <p className="pf-kicker">Section</p>
         <h1 className="pf-section-title">{page.title}</h1>
       </div>
       {page.node}
-    </SiteShell>
+    </>
   )
 }

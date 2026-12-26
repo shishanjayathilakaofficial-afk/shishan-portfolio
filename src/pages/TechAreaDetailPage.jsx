@@ -1,7 +1,6 @@
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { RelatedProjectCards, RelatedProjectChips } from '../components/RelatedProjects'
-import SiteShell from '../components/SiteShell'
 import { useContent } from '../context/ContentContext'
 import { getProjectsForTechArea, getProjectsForTechItem } from '../lib/projectLinks'
 import { sectionOn } from '../lib/visibility'
@@ -16,15 +15,13 @@ export default function TechAreaDetailPage() {
   const area = (techAreas || []).find((a) => a.id === id && a.enabled !== false)
   if (!area) {
     return (
-      <SiteShell>
-        <div className="pf-page-head">
-          <Link to="/technologies" className="pf-back-link">
-            <Icon name="chevron-left" className="ic" />
-            Back to Technologies
-          </Link>
-          <h1 className="pf-section-title">Technology area not found</h1>
-        </div>
-      </SiteShell>
+      <div className="pf-page-head">
+        <Link to="/technologies" className="pf-back-link">
+          <Icon name="chevron-left" className="ic" />
+          Back to Technologies
+        </Link>
+        <h1 className="pf-section-title">Technology area not found</h1>
+      </div>
     )
   }
 
@@ -47,7 +44,7 @@ export default function TechAreaDetailPage() {
   }
 
   return (
-    <SiteShell>
+    <>
       <div className="pf-page-head">
         <Link to="/technologies" className="pf-back-link">
           <Icon name="chevron-left" className="ic" />
@@ -122,9 +119,9 @@ export default function TechAreaDetailPage() {
                   >
                     <span className="pf-tech-item__mark">
                       {item.logoUrl || item.imageUrl ? (
-                        <img src={item.logoUrl || item.imageUrl} alt="" />
+                        <img src={item.logoUrl || item.imageUrl} alt="" loading="lazy" decoding="async" />
                       ) : (
-                        <Icon name="check" className="ic" />
+                        <Icon name={item.icon || 'check'} className="ic" />
                       )}
                     </span>
                     <div className="pf-tech-item__body">
@@ -176,6 +173,6 @@ export default function TechAreaDetailPage() {
           emptyText={`No projects are linked to ${activeItem ? activeItem.name : area.title} yet. Link projects from Admin → Technologies.`}
         />
       </section>
-    </SiteShell>
+    </>
   )
 }

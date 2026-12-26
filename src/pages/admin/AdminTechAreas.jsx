@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import Icon from '../../components/Icon'
 import { useContent } from '../../context/ContentContext'
+import IconPicker from './IconPicker'
 import ImageField from './ImageField'
 import ProjectPicker from './ProjectPicker'
 
@@ -19,6 +20,7 @@ const emptyArea = {
 
 const emptyItem = {
   name: '',
+  icon: 'check',
   logoUrl: '',
   imageUrl: '',
   summary: '',
@@ -61,6 +63,7 @@ export default function AdminTechAreas({ busy, run }) {
     setEditingItemId(item.id)
     setItemForm({
       name: item.name || '',
+      icon: item.icon || 'check',
       logoUrl: item.logoUrl || '',
       imageUrl: item.imageUrl || '',
       summary: item.summary || '',
@@ -84,10 +87,12 @@ export default function AdminTechAreas({ busy, run }) {
           <span>Title</span>
           <input value={areaForm.title} onChange={(e) => setAreaForm((p) => ({ ...p, title: e.target.value }))} />
         </label>
-        <label className="adm-field">
-          <span>Icon</span>
-          <input value={areaForm.icon} onChange={(e) => setAreaForm((p) => ({ ...p, icon: e.target.value }))} />
-        </label>
+        <IconPicker
+          label="Area icon"
+          value={areaForm.icon}
+          fallback="grid"
+          onChange={(icon) => setAreaForm((p) => ({ ...p, icon }))}
+        />
         <ImageField
           label="Cover image"
           folder="tech-areas"
@@ -218,6 +223,12 @@ export default function AdminTechAreas({ busy, run }) {
                 placeholder="SolidWorks Designs"
               />
             </label>
+            <IconPicker
+              label="Technology icon"
+              value={itemForm.icon}
+              fallback="check"
+              onChange={(icon) => setItemForm((p) => ({ ...p, icon }))}
+            />
             <ImageField
               label="Logo"
               folder="tech-items"

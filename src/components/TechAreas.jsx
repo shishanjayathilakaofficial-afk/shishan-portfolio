@@ -76,9 +76,9 @@ export default function TechAreas({ mode = 'page', limit }) {
                       <div key={item.id} className="pf-tech-item">
                         <span className="pf-tech-item__mark">
                           {item.logoUrl || item.imageUrl ? (
-                            <img src={item.logoUrl || item.imageUrl} alt="" />
+                            <img src={item.logoUrl || item.imageUrl} alt="" loading="lazy" decoding="async" />
                           ) : (
-                            <Icon name="check" className="ic" />
+                            <Icon name={item.icon || 'check'} className="ic" />
                           )}
                         </span>
                         <div className="pf-tech-item__body">

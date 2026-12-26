@@ -86,6 +86,7 @@ const mappers = {
       title: p.title || 'Untitled project',
       category: p.category || '',
       description: p.description || '',
+      icon: p.icon || '',
       image_url: p.imageUrl || '',
       link: p.link || '',
       featured: p.featured !== false,
@@ -97,6 +98,7 @@ const mappers = {
       title: r.title,
       category: r.category,
       description: r.description,
+      icon: r.icon || '',
       imageUrl: r.image_url,
       link: r.link,
       featured: r.featured,
@@ -171,6 +173,7 @@ const mappers = {
       id: t.id,
       area_id: areaId,
       name: t.name || 'Technology',
+      icon: t.icon || 'check',
       logo_url: t.logoUrl || '',
       image_url: t.imageUrl || '',
       summary: t.summary || '',
@@ -181,6 +184,7 @@ const mappers = {
     fromRow: (r) => ({
       id: r.id,
       name: r.name,
+      icon: r.icon || 'check',
       logoUrl: r.logo_url,
       imageUrl: r.image_url,
       summary: r.summary,
@@ -195,6 +199,8 @@ const settingKeys = {
   sections: 'sections',
   homepage: 'homepage',
   navLinks: 'nav_links',
+  siteIcons: 'site_icons',
+  projectDetails: 'project_details',
 }
 
 function check(result, label) {
@@ -249,18 +255,22 @@ const writers = {
   },
   stats: (list) => syncTable('stats', list.map(mappers.stats.toRow)),
   skills: (list) => syncTable('skills', list.map(mappers.skills.toRow)),
-  projects: (list) =>
-    syncTable(
+  projects: async (list, fullContent) => {
+    await syncTable(
       'projects',
       list.map((p, i) => mappers.projects.toRow(p, i, 'corporate')),
       { column: 'kind', value: 'corporate' },
-    ),
-  miniProjects: (list) =>
-    syncTable(
+    )
+    await syncProjectDetails(fullContent)
+  },
+  miniProjects: async (list, fullContent) => {
+    await syncTable(
       'projects',
       list.map((p, i) => mappers.projects.toRow(p, i, 'mini')),
       { column: 'kind', value: 'mini' },
-    ),
+    )
+    await syncProjectDetails(fullContent)
+  },
   experience: (list) => syncTable('experience', list.map(mappers.experience.toRow)),
   techAreas: async (areas) => {
     await syncTable('tech_areas', areas.map(mappers.techAreas.toRow))
@@ -269,6 +279,51 @@ const writers = {
     )
     await syncTable('tech_items', items)
   },
+}
+
+function extractProjectDetails(content) {
+  const details = {}
+  for (const p of [...(content.projects || []), ...(content.miniProjects || [])]) {
+    if (!p?.id) continue
+    const entry = {
+      challenge: p.challenge || '',
+      solution: p.solution || '',
+      impact: p.impact || '',
+      architecture: Array.isArray(p.architecture) ? p.architecture : [],
+      metrics: Array.isArray(p.metrics) ? p.metrics : [],
+      kpis: p.kpis && typeof p.kpis === 'object' ? p.kpis : undefined,
+      ndaProtected: p.ndaProtected !== false,
+    }
+    const hasKpis = Boolean(
+      entry.kpis &&
+        Object.values(entry.kpis).some(
+          (v) =>
+            v &&
+            (v.before !== '' && v.before !== undefined && v.before !== null ||
+              v.after !== '' && v.after !== undefined && v.after !== null ||
+              String(v.value || '').trim() ||
+              String(v.beforeNote || '').trim() ||
+              String(v.afterNote || '').trim() ||
+              String(v.rationale || '').trim()),
+        ),
+    )
+    if (
+      entry.challenge ||
+      entry.solution ||
+      entry.impact ||
+      entry.architecture.length ||
+      entry.metrics.length ||
+      hasKpis ||
+      p.ndaProtected === false
+    ) {
+      details[p.id] = entry
+    }
+  }
+  return details
+}
+
+async function syncProjectDetails(content) {
+  await writeSetting('projectDetails', extractProjectDetails(content))
 }
 
 async function writeSetting(key, value) {
@@ -285,7 +340,7 @@ async function persistKeys(content, keys) {
     throw new Error('Supabase write access missing. Add SUPABASE_SECRET_KEY to .env and restart the server.')
   }
   for (const key of keys) {
-    if (writers[key]) await writers[key](content[key] || [])
+    if (writers[key]) await writers[key](content[key] || [], content)
     else if (settingKeys[key]) await writeSetting(key, content[key])
   }
 }
@@ -329,15 +384,23 @@ export async function readContent() {
     areaMap.get(row.area_id)?.items.push(mappers.techItems.fromRow(row))
   }
 
+  const projectDetails = settings.project_details || {}
+  const attachDetails = (row) => {
+    const base = mappers.projects.fromRow(row)
+    const extra = projectDetails[base.id]
+    return extra ? { ...base, ...extra } : base
+  }
+
   return normalizeContent({
     profile: profileFromRow(profileRes.data),
     sections: settings.sections,
     homepage: settings.homepage,
     navLinks: settings.nav_links,
+    siteIcons: settings.site_icons,
     stats: (statsRes.data || []).map(mappers.stats.fromRow),
     skills: (skillsRes.data || []).map(mappers.skills.fromRow),
-    projects: projects.filter((p) => p.kind === 'corporate').map(mappers.projects.fromRow),
-    miniProjects: projects.filter((p) => p.kind === 'mini').map(mappers.projects.fromRow),
+    projects: projects.filter((p) => p.kind === 'corporate').map(attachDetails),
+    miniProjects: projects.filter((p) => p.kind === 'mini').map(attachDetails),
     experience: (experienceRes.data || []).map(mappers.experience.fromRow),
     techAreas: areas,
   })
@@ -350,6 +413,7 @@ export async function writeContent(next) {
     'sections',
     'homepage',
     'navLinks',
+    'siteIcons',
     'stats',
     'skills',
     'projects',

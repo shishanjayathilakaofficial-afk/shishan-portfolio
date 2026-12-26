@@ -21,8 +21,7 @@ export function isExternalUrl(link) {
 }
 
 export function getProjectAnchor(project) {
-  const base = project.kind === 'mini' ? '/mini-projects' : '/corporate'
-  return `${base}#project-${encodeURIComponent(project.id)}`
+  return `/projects/${encodeURIComponent(project.id)}`
 }
 
 export function getAllEnabledProjects(projects = [], miniProjects = []) {
@@ -34,7 +33,7 @@ export function getAllEnabledProjects(projects = [], miniProjects = []) {
       kind: 'corporate',
       kindLabel: 'Corporate',
       pagePath: '/corporate',
-      anchorPath: `/corporate#project-${encodeURIComponent(p.id)}`,
+      anchorPath: `/projects/${encodeURIComponent(p.id)}`,
     }))
 
   const mini = (miniProjects || [])
@@ -45,7 +44,7 @@ export function getAllEnabledProjects(projects = [], miniProjects = []) {
       kind: 'mini',
       kindLabel: 'Mini Project',
       pagePath: '/mini-projects',
-      anchorPath: `/mini-projects#project-${encodeURIComponent(p.id)}`,
+      anchorPath: `/projects/${encodeURIComponent(p.id)}`,
     }))
 
   return [...corporate, ...mini]

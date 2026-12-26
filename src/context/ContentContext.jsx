@@ -43,6 +43,7 @@ export function ContentProvider({ children }) {
       techAreas: content.techAreas || [],
       sections: content.sections || {},
       homepage: content.homepage || {},
+      siteIcons: content.siteIcons || {},
       navLinks: content.navLinks || [],
     }),
     [content, loading, error, refresh],

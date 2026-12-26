@@ -92,6 +92,7 @@ create table if not exists public.projects (
   title       text not null,
   category    text not null default '',
   description text not null default '',
+  icon        text not null default '',
   image_url   text not null default '',
   link        text not null default '',
   featured    boolean not null default true,
@@ -146,6 +147,7 @@ create table if not exists public.tech_items (
   id          text primary key default gen_random_uuid()::text,
   area_id     text not null references public.tech_areas (id) on delete cascade,
   name        text not null,
+  icon        text not null default 'check',
   logo_url    text not null default '',
   image_url   text not null default '',
   summary     text not null default '',
@@ -157,13 +159,15 @@ create table if not exists public.tech_items (
 );
 
 -- Safe migrations for existing databases
-alter table public.skills     add column if not exists project_ids text[] not null default '{}';
-alter table public.tech_areas add column if not exists project_ids text[] not null default '{}';
-alter table public.tech_items add column if not exists project_ids text[] not null default '{}';
-alter table public.experience add column if not exists company_logo_url text not null default '';
-alter table public.experience add column if not exists company_url      text not null default '';
-alter table public.experience add column if not exists employment_type  text not null default '';
-alter table public.experience add column if not exists work_mode        text not null default '';
+alter table public.projects   add column if not exists icon             text   not null default '';
+alter table public.skills     add column if not exists project_ids      text[] not null default '{}';
+alter table public.tech_areas add column if not exists project_ids      text[] not null default '{}';
+alter table public.tech_items add column if not exists project_ids      text[] not null default '{}';
+alter table public.tech_items add column if not exists icon             text   not null default 'check';
+alter table public.experience add column if not exists company_logo_url text   not null default '';
+alter table public.experience add column if not exists company_url      text   not null default '';
+alter table public.experience add column if not exists employment_type  text   not null default '';
+alter table public.experience add column if not exists work_mode        text   not null default '';
 
 create index if not exists tech_items_area_order_idx on public.tech_items (area_id, sort_order);
 

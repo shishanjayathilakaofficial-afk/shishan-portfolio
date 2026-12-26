@@ -1,8 +1,20 @@
 import { defaultHomepage, defaultSections, defaultTechAreas } from './techAreasSeed.js'
 
+export const defaultSiteIcons = {
+  heroBadge: 'cpu',
+  heroWork: 'chevron-right',
+  heroCv: 'download',
+  experiencePanel: 'factory',
+  experienceSkill: 'zap',
+  contactSend: 'send',
+  projectDefault: 'factory',
+  miniProjectDefault: 'cpu',
+}
+
 export const defaultContent = {
   sections: { ...defaultSections },
   homepage: { ...defaultHomepage },
+  siteIcons: { ...defaultSiteIcons },
   techAreas: defaultTechAreas,
   profile: {
     monogram: 'SJ',
@@ -303,6 +315,7 @@ export function normalizeContent(raw = {}) {
 
   base.sections = { ...defaultSections, ...(raw.sections || {}) }
   base.homepage = { ...defaultHomepage, ...(raw.homepage || {}) }
+  base.siteIcons = { ...defaultSiteIcons, ...(raw.siteIcons || {}) }
   // Always keep header order aligned with site top → bottom
   base.navLinks = defaultContent.navLinks
 
@@ -323,6 +336,7 @@ export function normalizeContent(raw = {}) {
         ? area.items.map((item, itemIndex) => ({
             id: item.id || `item-${index + 1}-${itemIndex + 1}`,
             name: item.name || 'Technology',
+            icon: item.icon || 'check',
             logoUrl: item.logoUrl || '',
             imageUrl: item.imageUrl || '',
             summary: item.summary || '',
@@ -337,8 +351,22 @@ export function normalizeContent(raw = {}) {
   const withEnabled = (list) =>
     (list || []).map((item) => ({ ...item, enabled: item.enabled !== false }))
 
-  base.projects = withEnabled(base.projects)
-  base.miniProjects = withEnabled(base.miniProjects)
+  const withProjectShape = (list, defaultNda) =>
+    withEnabled(list).map((item) => ({
+      icon: '',
+      challenge: '',
+      solution: '',
+      impact: '',
+      architecture: [],
+      metrics: [],
+      ndaProtected: defaultNda,
+      ...item,
+      architecture: Array.isArray(item.architecture) ? item.architecture : [],
+      metrics: Array.isArray(item.metrics) ? item.metrics : [],
+    }))
+
+  base.projects = withProjectShape(base.projects, true)
+  base.miniProjects = withProjectShape(base.miniProjects, false)
   base.experience = withEnabled(base.experience).map((item) => ({
     companyLogoUrl: '',
     companyUrl: '',

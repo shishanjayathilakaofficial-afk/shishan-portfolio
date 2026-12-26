@@ -1,7 +1,6 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { RelatedProjectCards } from '../components/RelatedProjects'
-import SiteShell from '../components/SiteShell'
 import { useContent } from '../context/ContentContext'
 import { getProjectsForSkill, getProjectsForTechArea } from '../lib/projectLinks'
 import { sectionOn } from '../lib/visibility'
@@ -15,15 +14,13 @@ export default function SkillDetailPage() {
   const skill = (skills || []).find((s) => s.id === id && s.enabled !== false)
   if (!skill) {
     return (
-      <SiteShell>
-        <div className="pf-page-head">
-          <Link to="/skills" className="pf-back-link">
-            <Icon name="chevron-left" className="ic" />
-            Back to Skills
-          </Link>
-          <h1 className="pf-section-title">Skill not found</h1>
-        </div>
-      </SiteShell>
+      <div className="pf-page-head">
+        <Link to="/skills" className="pf-back-link">
+          <Icon name="chevron-left" className="ic" />
+          Back to Skills
+        </Link>
+        <h1 className="pf-section-title">Skill not found</h1>
+      </div>
     )
   }
 
@@ -38,7 +35,7 @@ export default function SkillDetailPage() {
     })
 
   return (
-    <SiteShell>
+    <>
       <div className="pf-page-head">
         <Link to="/skills" className="pf-back-link">
           <Icon name="chevron-left" className="ic" />
@@ -95,6 +92,6 @@ export default function SkillDetailPage() {
           emptyText={`No projects are linked to ${skill.name} yet. Link projects from Admin → Skills.`}
         />
       </section>
-    </SiteShell>
+    </>
   )
 }
