@@ -8,6 +8,7 @@ import AdminHomepage from './AdminHomepage'
 import AdminTechAreas from './AdminTechAreas'
 import AdminVisibility from './AdminVisibility'
 import ImageField from './ImageField'
+import ProjectPicker from './ProjectPicker'
 
 const tabs = [
   { id: 'profile', label: 'Profile', icon: 'user' },
@@ -50,6 +51,7 @@ const emptySkill = {
   level: 'Skilled',
   summary: '',
   details: '',
+  projectIds: [],
   enabled: true,
   order: 1,
 }
@@ -281,6 +283,7 @@ export default function AdminDashboard() {
       level: item.level || 'Skilled',
       summary: item.summary || '',
       details: item.details || '',
+      projectIds: Array.isArray(item.projectIds) ? item.projectIds : [],
       enabled: item.enabled !== false,
       order: item.order || 1,
     })
@@ -668,6 +671,11 @@ export default function AdminDashboard() {
                   placeholder="Write how you apply this skill..."
                 />
               </label>
+              <ProjectPicker
+                label="Related projects for this skill"
+                value={skillForm.projectIds}
+                onChange={(projectIds) => setSkillForm((p) => ({ ...p, projectIds }))}
+              />
               <label className="adm-check">
                 <input
                   type="checkbox"

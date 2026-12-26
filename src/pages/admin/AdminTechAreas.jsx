@@ -3,6 +3,7 @@ import { api } from '../../api/client'
 import Icon from '../../components/Icon'
 import { useContent } from '../../context/ContentContext'
 import ImageField from './ImageField'
+import ProjectPicker from './ProjectPicker'
 
 const emptyArea = {
   title: '',
@@ -10,6 +11,7 @@ const emptyArea = {
   icon: 'grid',
   imageUrl: '',
   logoUrl: '',
+  projectIds: [],
   enabled: true,
   order: 1,
   items: [],
@@ -20,6 +22,7 @@ const emptyItem = {
   logoUrl: '',
   imageUrl: '',
   summary: '',
+  projectIds: [],
   enabled: true,
   order: 1,
 }
@@ -47,6 +50,7 @@ export default function AdminTechAreas({ busy, run }) {
       icon: area.icon || 'grid',
       imageUrl: area.imageUrl || '',
       logoUrl: area.logoUrl || '',
+      projectIds: Array.isArray(area.projectIds) ? area.projectIds : [],
       enabled: area.enabled !== false,
       order: area.order || 1,
       items: area.items || [],
@@ -60,6 +64,7 @@ export default function AdminTechAreas({ busy, run }) {
       logoUrl: item.logoUrl || '',
       imageUrl: item.imageUrl || '',
       summary: item.summary || '',
+      projectIds: Array.isArray(item.projectIds) ? item.projectIds : [],
       enabled: item.enabled !== false,
       order: item.order || 1,
     })
@@ -112,6 +117,11 @@ export default function AdminTechAreas({ busy, run }) {
           onChange={(e) => setAreaForm((p) => ({ ...p, description: e.target.value }))}
         />
       </label>
+      <ProjectPicker
+        label="Related projects for this area"
+        value={areaForm.projectIds}
+        onChange={(projectIds) => setAreaForm((p) => ({ ...p, projectIds }))}
+      />
       <label className="adm-check">
         <input
           type="checkbox"
@@ -237,6 +247,11 @@ export default function AdminTechAreas({ busy, run }) {
               onChange={(e) => setItemForm((p) => ({ ...p, summary: e.target.value }))}
             />
           </label>
+          <ProjectPicker
+            label="Related projects for this technology"
+            value={itemForm.projectIds}
+            onChange={(projectIds) => setItemForm((p) => ({ ...p, projectIds }))}
+          />
           <label className="adm-check">
             <input
               type="checkbox"

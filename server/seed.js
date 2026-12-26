@@ -272,6 +272,7 @@ export function normalizeContent(raw = {}) {
           level: 'Skilled',
           summary: `${skill} experience and applied learning.`,
           details: `Add more detail about how you use ${skill} in real projects.`,
+          projectIds: [],
           enabled: true,
           order: index + 1,
         }
@@ -285,6 +286,7 @@ export function normalizeContent(raw = {}) {
         level: skill.level || 'Skilled',
         summary: skill.summary || '',
         details: skill.details || '',
+        projectIds: Array.isArray(skill.projectIds) ? skill.projectIds : [],
         enabled: skill.enabled !== false,
         order: Number(skill.order ?? index + 1),
       }
@@ -310,6 +312,7 @@ export function normalizeContent(raw = {}) {
       icon: area.icon || 'grid',
       imageUrl: area.imageUrl || '',
       logoUrl: area.logoUrl || '',
+      projectIds: Array.isArray(area.projectIds) ? area.projectIds : [],
       enabled: area.enabled !== false,
       order: Number(area.order ?? index + 1),
       items: Array.isArray(area.items)
@@ -319,6 +322,7 @@ export function normalizeContent(raw = {}) {
             logoUrl: item.logoUrl || '',
             imageUrl: item.imageUrl || '',
             summary: item.summary || '',
+            projectIds: Array.isArray(item.projectIds) ? item.projectIds : [],
             enabled: item.enabled !== false,
             order: Number(item.order ?? itemIndex + 1),
           }))

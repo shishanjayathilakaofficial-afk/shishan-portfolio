@@ -69,17 +69,18 @@ create table if not exists public.stats (
 -- Skills
 -- ─────────────────────────────────────────────
 create table if not exists public.skills (
-  id         text primary key default gen_random_uuid()::text,
-  name       text not null,
-  icon       text not null default 'zap',
-  logo_url   text not null default '',
-  level      text not null default 'Skilled',
-  summary    text not null default '',
-  details    text not null default '',
-  enabled    boolean not null default true,
-  sort_order integer not null default 1,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  id          text primary key default gen_random_uuid()::text,
+  name        text not null,
+  icon        text not null default 'zap',
+  logo_url    text not null default '',
+  level       text not null default 'Skilled',
+  summary     text not null default '',
+  details     text not null default '',
+  project_ids text[] not null default '{}',
+  enabled     boolean not null default true,
+  sort_order  integer not null default 1,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
 );
 
 -- ─────────────────────────────────────────────
@@ -130,6 +131,7 @@ create table if not exists public.tech_areas (
   icon        text not null default 'grid',
   image_url   text not null default '',
   logo_url    text not null default '',
+  project_ids text[] not null default '{}',
   enabled     boolean not null default true,
   sort_order  integer not null default 1,
   created_at  timestamptz not null default now(),
@@ -137,17 +139,23 @@ create table if not exists public.tech_areas (
 );
 
 create table if not exists public.tech_items (
-  id         text primary key default gen_random_uuid()::text,
-  area_id    text not null references public.tech_areas (id) on delete cascade,
-  name       text not null,
-  logo_url   text not null default '',
-  image_url  text not null default '',
-  summary    text not null default '',
-  enabled    boolean not null default true,
-  sort_order integer not null default 1,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  id          text primary key default gen_random_uuid()::text,
+  area_id     text not null references public.tech_areas (id) on delete cascade,
+  name        text not null,
+  logo_url    text not null default '',
+  image_url   text not null default '',
+  summary     text not null default '',
+  project_ids text[] not null default '{}',
+  enabled     boolean not null default true,
+  sort_order  integer not null default 1,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
 );
+
+-- Safe migrations for existing databases
+alter table public.skills     add column if not exists project_ids text[] not null default '{}';
+alter table public.tech_areas add column if not exists project_ids text[] not null default '{}';
+alter table public.tech_items add column if not exists project_ids text[] not null default '{}';
 
 create index if not exists tech_items_area_order_idx on public.tech_items (area_id, sort_order);
 

@@ -84,6 +84,7 @@ app.post('/api/skills', authMiddleware, async (req, res) => {
     level: req.body?.level || 'Skilled',
     summary: req.body?.summary || '',
     details: req.body?.details || '',
+    projectIds: Array.isArray(req.body?.projectIds) ? req.body.projectIds : [],
     enabled: req.body?.enabled !== false,
     order: Number(req.body?.order ?? skills.length + 1),
   }
@@ -98,7 +99,12 @@ app.put('/api/skills/:id', authMiddleware, async (req, res) => {
   const skills = [...(current.skills || [])]
   const index = skills.findIndex((p) => p.id === req.params.id)
   if (index < 0) return res.status(404).json({ error: 'Skill not found' })
-  skills[index] = { ...skills[index], ...req.body, id: skills[index].id }
+  skills[index] = {
+    ...skills[index],
+    ...req.body,
+    id: skills[index].id,
+    projectIds: Array.isArray(req.body?.projectIds) ? req.body.projectIds : skills[index].projectIds || [],
+  }
   skills.sort((a, b) => (a.order || 0) - (b.order || 0))
   await updateContent({ skills })
   res.json(skills[index])
@@ -196,6 +202,7 @@ app.post('/api/tech-areas', authMiddleware, async (req, res) => {
     icon: req.body?.icon || 'grid',
     imageUrl: req.body?.imageUrl || '',
     logoUrl: req.body?.logoUrl || '',
+    projectIds: Array.isArray(req.body?.projectIds) ? req.body.projectIds : [],
     enabled: req.body?.enabled !== false,
     order: Number(req.body?.order ?? techAreas.length + 1),
     items: Array.isArray(req.body?.items) ? req.body.items : [],
@@ -215,6 +222,7 @@ app.put('/api/tech-areas/:id', authMiddleware, async (req, res) => {
     ...techAreas[index],
     ...req.body,
     id: techAreas[index].id,
+    projectIds: Array.isArray(req.body?.projectIds) ? req.body.projectIds : techAreas[index].projectIds || [],
     items: Array.isArray(req.body?.items) ? req.body.items : techAreas[index].items || [],
   }
   techAreas.sort((a, b) => (a.order || 0) - (b.order || 0))
