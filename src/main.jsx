@@ -9,3 +9,11 @@ createRoot(document.getElementById('root')).render(
     <App />
   </StrictMode>,
 )
+
+const bootEl = document.getElementById('pf-boot')
+if (bootEl) {
+  requestAnimationFrame(() => {
+    bootEl.classList.add('is-done')
+    window.setTimeout(() => bootEl.remove(), 260)
+  })
+}

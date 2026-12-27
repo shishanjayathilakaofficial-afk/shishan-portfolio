@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import Icon from './Icon'
+import IosSpinner from './IosSpinner'
 import { getProjectMediaSummary, parseVideoSource } from '../lib/media'
 
 function inferPipeline(project) {
@@ -47,35 +49,64 @@ export default function ProjectVisual({
   const resolvedIcon = inferIcon(project, iconName)
   const isNda = kind === 'corporate' && project.ndaProtected !== false
 
+  const [imgReady, setImgReady] = useState(false)
+  const [imgFailed, setImgFailed] = useState(false)
+  const [videoBuffering, setVideoBuffering] = useState(hasDirectVideoPreview)
+
+  useEffect(() => {
+    setImgReady(false)
+    setImgFailed(false)
+  }, [project.imageUrl])
+
+  useEffect(() => {
+    setVideoBuffering(hasDirectVideoPreview)
+  }, [hasDirectVideoPreview, parsedVideo?.url])
+
+  const showPhoto = hasImage && !imgFailed
+  const showBuffering = (showPhoto && !imgReady) || (hasDirectVideoPreview && videoBuffering)
+
   return (
     <div
       className={`pf-project__media ${
-        hasImage || hasDirectVideoPreview ? 'pf-project__media--photo' : 'pf-project__media--schematic'
+        showPhoto || hasDirectVideoPreview ? 'pf-project__media--photo' : 'pf-project__media--schematic'
       } ${compact ? 'pf-project__media--compact' : ''}`}
-      style={
-        hasImage
-          ? {
-              backgroundImage: `url(${project.imageUrl})`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-            }
-          : undefined
-      }
       aria-hidden="true"
     >
+      {showPhoto ? (
+        <img
+          className={`pf-project__photo-img ${imgReady ? 'is-loaded' : ''}`}
+          src={project.imageUrl}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onLoad={() => setImgReady(true)}
+          onError={() => setImgFailed(true)}
+        />
+      ) : null}
+
       {hasDirectVideoPreview ? (
         <video
-          className="pf-project__video-bg"
+          className={`pf-project__video-bg ${videoBuffering ? '' : 'is-loaded'}`}
           src={parsedVideo.url}
           muted
           loop
           autoPlay
           playsInline
           preload="metadata"
+          onWaiting={() => setVideoBuffering(true)}
+          onCanPlay={() => setVideoBuffering(false)}
+          onPlaying={() => setVideoBuffering(false)}
+          onLoadedData={() => setVideoBuffering(false)}
         />
       ) : null}
 
-      {!hasImage && !hasDirectVideoPreview ? (
+      {showBuffering ? (
+        <div className="pf-media-buffer pf-media-buffer--card">
+          <IosSpinner size="sm" />
+        </div>
+      ) : null}
+
+      {!showPhoto && !hasDirectVideoPreview ? (
         <div className="pf-schematic">
           <div className="pf-schematic__grid" />
           <div className="pf-schematic__center">

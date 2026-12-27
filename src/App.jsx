@@ -1,17 +1,26 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import LoadingSkeleton from './components/LoadingSkeleton'
 import SiteShell from './components/SiteShell'
 import { ContentProvider } from './context/ContentContext'
 import HomePage from './pages/HomePage'
 import SectionPage from './pages/SectionPage'
 
-const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage'))
-const SkillDetailPage = lazy(() => import('./pages/SkillDetailPage'))
-const TechAreaDetailPage = lazy(() => import('./pages/TechAreaDetailPage'))
-const CvPage = lazy(() => import('./pages/CvPage'))
-const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
-const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'))
-const RequireAuth = lazy(() => import('./pages/admin/RequireAuth'))
+const loadProjectDetail = () => import('./pages/ProjectDetailPage')
+const loadSkillDetail = () => import('./pages/SkillDetailPage')
+const loadTechAreaDetail = () => import('./pages/TechAreaDetailPage')
+const loadCvPage = () => import('./pages/CvPage')
+const loadAdminDashboard = () => import('./pages/admin/AdminDashboard')
+const loadAdminLogin = () => import('./pages/admin/AdminLogin')
+const loadRequireAuth = () => import('./pages/admin/RequireAuth')
+
+const ProjectDetailPage = lazy(loadProjectDetail)
+const SkillDetailPage = lazy(loadSkillDetail)
+const TechAreaDetailPage = lazy(loadTechAreaDetail)
+const CvPage = lazy(loadCvPage)
+const AdminDashboard = lazy(loadAdminDashboard)
+const AdminLogin = lazy(loadAdminLogin)
+const RequireAuth = lazy(loadRequireAuth)
 
 function PublicRoutes({ location }) {
   return (
@@ -33,13 +42,40 @@ function PublicRoutes({ location }) {
   )
 }
 
+function AdminFallback() {
+  return (
+    <div className="pf-app adm-app">
+      <main className="pf-main">
+        <LoadingSkeleton variant="admin" label="Opening Admin Studio…" />
+      </main>
+    </div>
+  )
+}
+
 function AppRouter() {
   const location = useLocation()
   const isAdmin = location.pathname.startsWith('/admin')
 
+  // Warm public lazy route chunks when the browser is idle so navigating feels instant
+  useEffect(() => {
+    if (isAdmin) return
+    const warm = () => {
+      loadProjectDetail().catch(() => {})
+      loadCvPage().catch(() => {})
+      loadSkillDetail().catch(() => {})
+      loadTechAreaDetail().catch(() => {})
+    }
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warm, { timeout: 2200 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const timer = window.setTimeout(warm, 900)
+    return () => window.clearTimeout(timer)
+  }, [isAdmin])
+
   if (isAdmin) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<AdminFallback />}>
         <Routes>
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route

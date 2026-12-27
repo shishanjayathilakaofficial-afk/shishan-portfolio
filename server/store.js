@@ -382,66 +382,102 @@ async function persistKeys(content, keys) {
   }
 }
 
-export async function readContent() {
+const CONTENT_CACHE_TTL_MS = 60_000
+let cachedContent = null
+let cachedAt = 0
+let inflightRead = null
+
+export function invalidateContentCache() {
+  cachedContent = null
+  cachedAt = 0
+}
+
+export async function readContent({ bypassCache = false } = {}) {
   if (!isSupabaseConfigured()) return readLocalContent()
 
-  const db = getSupabase()
-  const byOrder = (table) => db.from(table).select('*').order('sort_order', { ascending: true })
-
-  const [profileRes, settingsRes, statsRes, skillsRes, projectsRes, experienceRes, areasRes, itemsRes] =
-    await Promise.all([
-      db.from('profile').select('*').eq('id', PROFILE_ID).maybeSingle(),
-      db.from('site_settings').select('*'),
-      byOrder('stats'),
-      byOrder('skills'),
-      byOrder('projects'),
-      byOrder('experience'),
-      byOrder('tech_areas'),
-      byOrder('tech_items'),
-    ])
-
-  const firstError = [profileRes, settingsRes, statsRes, skillsRes, projectsRes, experienceRes, areasRes, itemsRes].find(
-    (r) => r.error,
-  )
-  if (firstError) {
-    console.warn(`[store] Supabase read failed, using local content: ${firstError.error.message}`)
-    return readLocalContent()
+  const now = Date.now()
+  if (!bypassCache && cachedContent && now - cachedAt < CONTENT_CACHE_TTL_MS) {
+    return cachedContent
   }
 
-  if (!profileRes.data) {
-    console.warn('[store] Supabase is empty. Run `npm run db:migrate` to upload content. Using local content.')
-    return readLocalContent()
+  if (!bypassCache && inflightRead) {
+    return inflightRead
   }
 
-  const settings = Object.fromEntries((settingsRes.data || []).map((s) => [s.key, s.value]))
-  const projects = projectsRes.data || []
-  const areas = (areasRes.data || []).map(mappers.techAreas.fromRow)
-  const areaMap = new Map(areas.map((a) => [a.id, a]))
-  for (const row of itemsRes.data || []) {
-    areaMap.get(row.area_id)?.items.push(mappers.techItems.fromRow(row))
+  const run = (async () => {
+    const db = getSupabase()
+    const byOrder = (table) => db.from(table).select('*').order('sort_order', { ascending: true })
+
+    const [profileRes, settingsRes, statsRes, skillsRes, projectsRes, experienceRes, areasRes, itemsRes] =
+      await Promise.all([
+        db.from('profile').select('*').eq('id', PROFILE_ID).maybeSingle(),
+        db.from('site_settings').select('*'),
+        byOrder('stats'),
+        byOrder('skills'),
+        byOrder('projects'),
+        byOrder('experience'),
+        byOrder('tech_areas'),
+        byOrder('tech_items'),
+      ])
+
+    const firstError = [profileRes, settingsRes, statsRes, skillsRes, projectsRes, experienceRes, areasRes, itemsRes].find(
+      (r) => r.error,
+    )
+    if (firstError) {
+      console.warn(`[store] Supabase read failed, using local content: ${firstError.error.message}`)
+      return cachedContent || readLocalContent()
+    }
+
+    if (!profileRes.data) {
+      console.warn('[store] Supabase is empty. Run `npm run db:migrate` to upload content. Using local content.')
+      return readLocalContent()
+    }
+
+    const settings = Object.fromEntries((settingsRes.data || []).map((s) => [s.key, s.value]))
+    const projects = projectsRes.data || []
+    const areas = (areasRes.data || []).map(mappers.techAreas.fromRow)
+    const areaMap = new Map(areas.map((a) => [a.id, a]))
+    for (const row of itemsRes.data || []) {
+      areaMap.get(row.area_id)?.items.push(mappers.techItems.fromRow(row))
+    }
+
+    const projectDetails = settings.project_details || {}
+    const attachDetails = (row) => {
+      const base = mappers.projects.fromRow(row)
+      const extra = projectDetails[base.id]
+      return extra ? { ...base, ...extra } : base
+    }
+
+    const normalized = normalizeContent({
+      profile: profileFromRow(profileRes.data),
+      sections: settings.sections,
+      homepage: settings.homepage,
+      navLinks: settings.nav_links,
+      siteIcons: settings.site_icons,
+      cvConfig: settings.cv_config,
+      stats: (statsRes.data || []).map(mappers.stats.fromRow),
+      skills: (skillsRes.data || []).map(mappers.skills.fromRow),
+      projects: projects.filter((p) => p.kind === 'corporate').map(attachDetails),
+      miniProjects: projects.filter((p) => p.kind === 'mini').map(attachDetails),
+      experience: (experienceRes.data || []).map(mappers.experience.fromRow),
+      techAreas: areas,
+    })
+
+    cachedContent = normalized
+    cachedAt = Date.now()
+    return normalized
+  })()
+
+  if (!bypassCache) {
+    inflightRead = run
+    try {
+      return await run
+    } finally {
+      inflightRead = null
+    }
   }
 
-  const projectDetails = settings.project_details || {}
-  const attachDetails = (row) => {
-    const base = mappers.projects.fromRow(row)
-    const extra = projectDetails[base.id]
-    return extra ? { ...base, ...extra } : base
-  }
-
-  return normalizeContent({
-    profile: profileFromRow(profileRes.data),
-    sections: settings.sections,
-    homepage: settings.homepage,
-    navLinks: settings.nav_links,
-    siteIcons: settings.site_icons,
-    cvConfig: settings.cv_config,
-    stats: (statsRes.data || []).map(mappers.stats.fromRow),
-    skills: (skillsRes.data || []).map(mappers.skills.fromRow),
-    projects: projects.filter((p) => p.kind === 'corporate').map(attachDetails),
-    miniProjects: projects.filter((p) => p.kind === 'mini').map(attachDetails),
-    experience: (experienceRes.data || []).map(mappers.experience.fromRow),
-    techAreas: areas,
-  })
+  return run
 }
 
 export async function writeContent(next) {
@@ -460,13 +496,17 @@ export async function writeContent(next) {
     'experience',
     'techAreas',
   ])
+  cachedContent = normalized
+  cachedAt = Date.now()
   return normalized
 }
 
 export async function updateContent(patch) {
-  const current = await readContent()
+  const current = await readContent({ bypassCache: true })
   const normalized = normalizeContent({ ...current, ...patch })
   await persistKeys(normalized, Object.keys(patch))
+  cachedContent = normalized
+  cachedAt = Date.now()
   return normalized
 }
 

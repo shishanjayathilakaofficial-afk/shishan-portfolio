@@ -50,7 +50,7 @@ async function uploadMedia(file, folder = 'uploads') {
 }
 
 export const api = {
-  getContent: () => request('/api/content'),
+  getContent: ({ fresh = false } = {}) => request(fresh ? '/api/content?fresh=1' : '/api/content'),
   uploadMedia,
   login: (username, password) => request('/api/auth/login', { method: 'POST', body: { username, password } }),
   me: () => request('/api/auth/me', { auth: true }),

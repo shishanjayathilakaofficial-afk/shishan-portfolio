@@ -1,37 +1,75 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { defaultContent } from '../data/fallback'
 
+const CACHE_KEY = 'pf-content-cache-v2'
 const ContentContext = createContext(null)
 
-export function ContentProvider({ children }) {
-  const [content, setContent] = useState(defaultContent)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+function readCachedContent() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (parsed && parsed.data && parsed.data.profile) {
+      return parsed.data
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null
+}
 
-  const refresh = useCallback(async () => {
-    setLoading(true)
+function writeCachedContent(data) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }))
+  } catch {
+    // ignore quota / privacy-mode errors
+  }
+}
+
+export function ContentProvider({ children }) {
+  const initialCacheRef = useRef(undefined)
+  if (initialCacheRef.current === undefined) {
+    initialCacheRef.current = readCachedContent()
+  }
+
+  const hasWarmCache = Boolean(initialCacheRef.current)
+  const [content, setContent] = useState(() => initialCacheRef.current || defaultContent)
+  const [initialLoading, setInitialLoading] = useState(!hasWarmCache)
+  const [syncing, setSyncing] = useState(true)
+  const [error, setError] = useState('')
+  const hasRealDataRef = useRef(hasWarmCache)
+
+  const refresh = useCallback(async ({ fresh = false } = {}) => {
+    setSyncing(true)
     setError('')
     try {
-      const data = await api.getContent()
+      const data = await api.getContent({ fresh })
+      hasRealDataRef.current = true
       setContent(data)
+      writeCachedContent(data)
     } catch (err) {
       setError(err.message || 'Failed to load content')
-      setContent(defaultContent)
+      if (!hasRealDataRef.current) {
+        setContent(defaultContent)
+      }
     } finally {
-      setLoading(false)
+      setInitialLoading(false)
+      setSyncing(false)
     }
   }, [])
 
   useEffect(() => {
-    refresh()
+    refresh({ fresh: false })
   }, [refresh])
 
   const value = useMemo(
     () => ({
       content,
       setContent,
-      loading,
+      loading: syncing,
+      initialLoading,
+      syncing,
       error,
       refresh,
       profile: content.profile,
@@ -47,7 +85,7 @@ export function ContentProvider({ children }) {
       cvConfig: content.cvConfig || {},
       navLinks: content.navLinks || [],
     }),
-    [content, loading, error, refresh],
+    [content, initialLoading, syncing, error, refresh],
   )
 
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>

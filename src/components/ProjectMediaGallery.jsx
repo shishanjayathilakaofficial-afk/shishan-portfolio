@@ -1,10 +1,70 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from './Icon'
+import IosSpinner from './IosSpinner'
 import { parseVideoSource } from '../lib/media'
+
+function GalleryThumb({ item, projectTitle }) {
+  const [loaded, setLoaded] = useState(item.type === 'video' && item.parsedVideo?.kind === 'embed')
+
+  if (item.type === 'video') {
+    if (item.parsedVideo?.kind === 'embed') {
+      return (
+        <div className="pf-media-card__embed-placeholder">
+          <span className="pf-media-card__play">
+            <Icon name="play" className="ic" />
+          </span>
+          <span>{item.parsedVideo.provider} Video</span>
+        </div>
+      )
+    }
+    return (
+      <>
+        {!loaded ? (
+          <div className="pf-media-buffer">
+            <IosSpinner size="sm" />
+          </div>
+        ) : null}
+        <video
+          src={item.url}
+          muted
+          playsInline
+          preload="metadata"
+          className={loaded ? 'is-loaded' : ''}
+          onLoadedData={() => setLoaded(true)}
+          onCanPlay={() => setLoaded(true)}
+        />
+        <span className="pf-media-card__play-overlay">
+          <Icon name="play" className="ic" />
+        </span>
+      </>
+    )
+  }
+
+  return (
+    <>
+      {!loaded ? (
+        <div className="pf-media-buffer">
+          <IosSpinner size="sm" />
+        </div>
+      ) : null}
+      <img
+        src={item.url}
+        alt={item.caption || `${projectTitle || 'Project'} photo`}
+        loading="lazy"
+        decoding="async"
+        className={loaded ? 'is-loaded' : ''}
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+      />
+    </>
+  )
+}
 
 export default function ProjectMediaGallery({ project }) {
   const [lightboxIdx, setLightboxIdx] = useState(null)
+  const [primaryBuffering, setPrimaryBuffering] = useState(false)
+  const [stageBuffering, setStageBuffering] = useState(false)
 
   const primaryVideo = parseVideoSource(project?.videoUrl)
   const rawGallery = Array.isArray(project?.mediaGallery)
@@ -20,6 +80,14 @@ export default function ProjectMediaGallery({ project }) {
   }))
 
   const activeItem = lightboxIdx !== null ? lightboxItems[lightboxIdx] || null : null
+
+  useEffect(() => {
+    setPrimaryBuffering(Boolean(primaryVideo))
+  }, [project?.videoUrl, primaryVideo?.kind])
+
+  useEffect(() => {
+    setStageBuffering(Boolean(activeItem))
+  }, [lightboxIdx, activeItem?.url])
 
   useEffect(() => {
     if (lightboxIdx === null) return
@@ -44,12 +112,21 @@ export default function ProjectMediaGallery({ project }) {
         <div className="pf-media-video-block">
           <span className="pf-rel-chips__label">Project Demo Video</span>
           <div className="pf-media-video-frame">
+            {primaryBuffering ? (
+              <div className="pf-media-buffer pf-media-buffer--hud">
+                <span className="pf-media-buffer__pill">
+                  <IosSpinner size="sm" />
+                  <span>Buffering video…</span>
+                </span>
+              </div>
+            ) : null}
             {primaryVideo.kind === 'embed' ? (
               <iframe
                 src={primaryVideo.embedUrl}
                 title={`${project?.title || 'Project'} demo video`}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
+                onLoad={() => setPrimaryBuffering(false)}
               />
             ) : (
               <video
@@ -58,6 +135,12 @@ export default function ProjectMediaGallery({ project }) {
                 controls
                 playsInline
                 preload="metadata"
+                onLoadStart={() => setPrimaryBuffering(true)}
+                onWaiting={() => setPrimaryBuffering(true)}
+                onCanPlay={() => setPrimaryBuffering(false)}
+                onPlaying={() => setPrimaryBuffering(false)}
+                onLoadedData={() => setPrimaryBuffering(false)}
+                onError={() => setPrimaryBuffering(false)}
               />
             )}
           </div>
@@ -79,25 +162,7 @@ export default function ProjectMediaGallery({ project }) {
                 aria-label={`View ${item.caption || `${item.type} ${idx + 1}`}`}
               >
                 <div className="pf-media-card__thumb">
-                  {item.type === 'video' ? (
-                    item.parsedVideo?.kind === 'embed' ? (
-                      <div className="pf-media-card__embed-placeholder">
-                        <span className="pf-media-card__play">
-                          <Icon name="play" className="ic" />
-                        </span>
-                        <span>{item.parsedVideo.provider} Video</span>
-                      </div>
-                    ) : (
-                      <>
-                        <video src={item.url} muted playsInline preload="metadata" />
-                        <span className="pf-media-card__play-overlay">
-                          <Icon name="play" className="ic" />
-                        </span>
-                      </>
-                    )
-                  ) : (
-                    <img src={item.url} alt={item.caption || `${project?.title || 'Project'} photo`} loading="lazy" />
-                  )}
+                  <GalleryThumb item={item} projectTitle={project?.title} />
                 </div>
                 {item.caption ? <span className="pf-media-card__cap">{item.caption}</span> : null}
               </button>
@@ -135,6 +200,14 @@ export default function ProjectMediaGallery({ project }) {
                 </div>
 
                 <div className="pf-lightbox__stage">
+                  {stageBuffering ? (
+                    <div className="pf-media-buffer pf-media-buffer--hud">
+                      <span className="pf-media-buffer__pill">
+                        <IosSpinner size="sm" />
+                        <span>{activeItem.type === 'video' ? 'Buffering video…' : 'Loading photo…'}</span>
+                      </span>
+                    </div>
+                  ) : null}
                   {activeItem.type === 'video' ? (
                     activeItem.parsedVideo?.kind === 'embed' ? (
                       <iframe
@@ -143,6 +216,7 @@ export default function ProjectMediaGallery({ project }) {
                         title={activeItem.caption || 'Project video'}
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen
+                        onLoad={() => setStageBuffering(false)}
                       />
                     ) : (
                       <video
@@ -151,6 +225,11 @@ export default function ProjectMediaGallery({ project }) {
                         controls
                         autoPlay
                         playsInline
+                        onWaiting={() => setStageBuffering(true)}
+                        onCanPlay={() => setStageBuffering(false)}
+                        onPlaying={() => setStageBuffering(false)}
+                        onLoadedData={() => setStageBuffering(false)}
+                        onError={() => setStageBuffering(false)}
                       />
                     )
                   ) : (
@@ -158,6 +237,8 @@ export default function ProjectMediaGallery({ project }) {
                       className="pf-lightbox__media"
                       src={activeItem.url}
                       alt={activeItem.caption || 'Project photo'}
+                      onLoad={() => setStageBuffering(false)}
+                      onError={() => setStageBuffering(false)}
                     />
                   )}
                 </div>

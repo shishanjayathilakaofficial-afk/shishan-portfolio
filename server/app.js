@@ -34,8 +34,14 @@ app.post('/api/uploads/sign', authMiddleware, async (req, res) => {
   return res.status(201).json(result)
 })
 
-app.get('/api/content', async (_req, res) => {
-  res.json(await readContent())
+app.get('/api/content', async (req, res) => {
+  const fresh = req.query.fresh === '1' || req.query.fresh === 'true'
+  if (fresh) {
+    res.set('Cache-Control', 'no-store')
+  } else {
+    res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=120')
+  }
+  res.json(await readContent({ bypassCache: fresh }))
 })
 
 app.post('/api/auth/login', async (req, res) => {

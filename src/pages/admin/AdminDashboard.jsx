@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api, clearToken } from '../../api/client'
 import Backdrop from '../../components/Backdrop'
 import Icon from '../../components/Icon'
+import IosSpinner from '../../components/IosSpinner'
 import { useContent } from '../../context/ContentContext'
 import { getProjectMediaSummary } from '../../lib/media'
 import { computeKpiResult, getProjectKpis } from '../../lib/projectKpis'
@@ -516,7 +517,7 @@ export default function AdminDashboard() {
     setMessage('')
     try {
       await action()
-      await refresh()
+      await refresh({ fresh: true })
       flash(true, successText)
     } catch (err) {
       flash(false, err.message || 'Action failed')
@@ -619,6 +620,12 @@ export default function AdminDashboard() {
   return (
     <div className="pf-app adm-app">
       <Backdrop />
+      {busy ? (
+        <div className="pf-sync-pill pf-sync-pill--admin" role="status" aria-live="polite">
+          <IosSpinner size="xs" />
+          <span>Saving changes…</span>
+        </div>
+      ) : null}
       <header className="pf-nav-wrap">
         <nav className="lg lg--capsule pf-nav adm-nav">
           <div className="pf-brand">
