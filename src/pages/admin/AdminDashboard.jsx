@@ -4,6 +4,7 @@ import { api, clearToken } from '../../api/client'
 import Backdrop from '../../components/Backdrop'
 import Icon from '../../components/Icon'
 import { useContent } from '../../context/ContentContext'
+import { getProjectMediaSummary } from '../../lib/media'
 import { computeKpiResult, getProjectKpis } from '../../lib/projectKpis'
 import { resolveStatItem } from '../../lib/stats'
 import AdminCv from './AdminCv'
@@ -13,6 +14,7 @@ import AdminTechAreas from './AdminTechAreas'
 import AdminVisibility from './AdminVisibility'
 import IconPicker from './IconPicker'
 import ImageField from './ImageField'
+import ProjectMediaEditor from './ProjectMediaEditor'
 import ProjectPicker from './ProjectPicker'
 
 const tabs = [
@@ -52,6 +54,8 @@ const emptyProject = {
   description: '',
   icon: '',
   imageUrl: '',
+  videoUrl: '',
+  mediaGallery: [],
   link: '',
   architecture: '',
   metrics: '',
@@ -186,12 +190,6 @@ function ProjectEditor({
           <span>Category</span>
           <input value={form.category} onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))} />
         </label>
-        <ImageField
-          label="Image"
-          folder="projects"
-          value={form.imageUrl}
-          onChange={(url) => setForm((p) => ({ ...p, imageUrl: url }))}
-        />
         <IconPicker
           label="Project icon"
           value={form.icon}
@@ -211,6 +209,15 @@ function ProjectEditor({
           />
         </label>
       </div>
+      <ProjectMediaEditor
+        imageUrl={form.imageUrl}
+        videoUrl={form.videoUrl}
+        mediaGallery={form.mediaGallery}
+        folder={title.includes('mini') ? 'mini-projects' : 'projects'}
+        onChangeImage={(url) => setForm((p) => ({ ...p, imageUrl: url }))}
+        onChangeVideo={(url) => setForm((p) => ({ ...p, videoUrl: url }))}
+        onChangeGallery={(mediaGallery) => setForm((p) => ({ ...p, mediaGallery }))}
+      />
       <label className="adm-field">
         <span>Description</span>
         <textarea
@@ -419,6 +426,7 @@ function ProjectEditor({
         {(list || []).map((item) => {
           const isHidden = item.enabled === false
           const itemKpis = getProjectKpis(item)
+          const mediaInfo = getProjectMediaSummary(item)
           return (
             <article key={item.id} className="adm-list__item">
               <div className="adm-list__lead">
@@ -431,6 +439,8 @@ function ProjectEditor({
                   </strong>
                   <p>
                     {item.category} · order {item.order}
+                    {mediaInfo.photos ? ` · ${mediaInfo.photos} photo${mediaInfo.photos === 1 ? '' : 's'}` : ''}
+                    {mediaInfo.videos ? ` · ${mediaInfo.videos} video${mediaInfo.videos === 1 ? '' : 's'}` : ''}
                   </p>
                   {itemKpis.length ? (
                     <div className="adm-list__kpis">
@@ -528,6 +538,8 @@ export default function AdminDashboard() {
       description: item.description || '',
       icon: item.icon || '',
       imageUrl: item.imageUrl || '',
+      videoUrl: item.videoUrl || '',
+      mediaGallery: Array.isArray(item.mediaGallery) ? item.mediaGallery : [],
       link: item.link || '',
       architecture: (item.architecture || []).join(', '),
       metrics: (item.metrics || []).join(', '),
@@ -551,6 +563,8 @@ export default function AdminDashboard() {
       description: item.description || '',
       icon: item.icon || '',
       imageUrl: item.imageUrl || '',
+      videoUrl: item.videoUrl || '',
+      mediaGallery: Array.isArray(item.mediaGallery) ? item.mediaGallery : [],
       link: item.link || '',
       architecture: (item.architecture || []).join(', '),
       metrics: (item.metrics || []).join(', '),

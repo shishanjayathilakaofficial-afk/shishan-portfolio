@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import ProjectKpis from '../components/ProjectKpis'
+import ProjectMediaGallery from '../components/ProjectMediaGallery'
 import ProjectVisual from '../components/ProjectVisual'
 import { useContent } from '../context/ContentContext'
 import {
@@ -68,6 +69,8 @@ export default function ProjectDetailPage() {
           ) : null}
 
           <p className="pf-detail-hero__summary">{project.description}</p>
+
+          <ProjectMediaGallery project={project} />
 
           <div className="pf-case-kpis">
             <span className="pf-rel-chips__label">

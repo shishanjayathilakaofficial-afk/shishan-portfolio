@@ -263,10 +263,11 @@ values (
   'portfolio-media',
   'portfolio-media',
   true,
-  10485760,
+  52428800,
   array[
     'image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml', 'image/avif',
-    'application/pdf'
+    'application/pdf',
+    'video/mp4', 'video/webm', 'video/quicktime', 'video/ogg'
   ]
 )
 on conflict (id) do update

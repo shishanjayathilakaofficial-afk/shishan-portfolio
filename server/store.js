@@ -306,8 +306,20 @@ function extractProjectDetails(content) {
   const details = {}
   for (const p of [...(content.projects || []), ...(content.miniProjects || [])]) {
     if (!p?.id) continue
+    const gallery = Array.isArray(p.mediaGallery)
+      ? p.mediaGallery
+          .filter((m) => m && String(m.url || '').trim())
+          .map((m, idx) => ({
+            id: m.id || `media-${idx + 1}`,
+            type: m.type === 'video' ? 'video' : 'image',
+            url: String(m.url).trim(),
+            caption: String(m.caption || '').trim(),
+          }))
+      : []
     const entry = {
       icon: p.icon || '',
+      videoUrl: String(p.videoUrl || '').trim(),
+      mediaGallery: gallery,
       challenge: p.challenge || '',
       solution: p.solution || '',
       impact: p.impact || '',
@@ -331,6 +343,8 @@ function extractProjectDetails(content) {
     )
     if (
       entry.icon ||
+      entry.videoUrl ||
+      entry.mediaGallery.length ||
       entry.challenge ||
       entry.solution ||
       entry.impact ||

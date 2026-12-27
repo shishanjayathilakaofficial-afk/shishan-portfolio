@@ -1,4 +1,5 @@
 import Icon from './Icon'
+import { getProjectMediaSummary, parseVideoSource } from '../lib/media'
 
 function inferPipeline(project) {
   if (Array.isArray(project.architecture) && project.architecture.length >= 2) {
@@ -39,13 +40,18 @@ export default function ProjectVisual({
   compact = false,
 }) {
   const hasImage = Boolean(project.imageUrl)
+  const parsedVideo = parseVideoSource(project.videoUrl)
+  const hasDirectVideoPreview = !hasImage && parsedVideo?.kind === 'file'
+  const mediaSummary = getProjectMediaSummary(project)
   const nodes = inferPipeline(project)
   const resolvedIcon = inferIcon(project, iconName)
   const isNda = kind === 'corporate' && project.ndaProtected !== false
 
   return (
     <div
-      className={`pf-project__media ${hasImage ? 'pf-project__media--photo' : 'pf-project__media--schematic'} ${compact ? 'pf-project__media--compact' : ''}`}
+      className={`pf-project__media ${
+        hasImage || hasDirectVideoPreview ? 'pf-project__media--photo' : 'pf-project__media--schematic'
+      } ${compact ? 'pf-project__media--compact' : ''}`}
       style={
         hasImage
           ? {
@@ -57,7 +63,19 @@ export default function ProjectVisual({
       }
       aria-hidden="true"
     >
-      {!hasImage ? (
+      {hasDirectVideoPreview ? (
+        <video
+          className="pf-project__video-bg"
+          src={parsedVideo.url}
+          muted
+          loop
+          autoPlay
+          playsInline
+          preload="metadata"
+        />
+      ) : null}
+
+      {!hasImage && !hasDirectVideoPreview ? (
         <div className="pf-schematic">
           <div className="pf-schematic__grid" />
           <div className="pf-schematic__center">
@@ -80,6 +98,13 @@ export default function ProjectVisual({
         <Icon name={resolvedIcon} className="ic pf-project__chip-ic" />
         <span>{project.category || (kind === 'mini' ? 'Mini Project' : 'Engineering')}</span>
       </span>
+
+      {mediaSummary.videos > 0 ? (
+        <span className="pf-project__video-badge" title="Includes project demo video">
+          <Icon name="play" className="ic" />
+          <span>{mediaSummary.videos > 1 ? `${mediaSummary.videos} Videos` : 'Video'}</span>
+        </span>
+      ) : null}
 
       {showKindBadge ? (
         <span className={`pf-project__kind pf-project__kind--${kind}`}>

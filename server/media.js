@@ -2,8 +2,10 @@ import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { getPublicMediaUrl, getSupabase, hasSupabaseWriteAccess, MEDIA_BUCKET } from '../src/lib/supabase.js'
 
-const MAX_BYTES = 10 * 1024 * 1024
-const allowedTypes = /^(image\/(png|jpe?g|webp|gif|svg\+xml|avif)|application\/pdf)$/
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024
+const allowedImageOrDoc = /^(image\/(png|jpe?g|webp|gif|svg\+xml|avif)|application\/pdf)$/
+const allowedVideo = /^video\/(mp4|webm|quicktime|ogg)$/
 
 function safeSegment(value) {
   return value
@@ -16,11 +18,14 @@ function validate({ contentType, size }) {
   if (!hasSupabaseWriteAccess()) {
     throw new Error('Supabase write access missing. Add SUPABASE_SECRET_KEY to the environment and restart.')
   }
-  if (!allowedTypes.test(contentType)) {
-    throw new Error(`Unsupported file type: ${contentType}`)
+  const isVideo = allowedVideo.test(contentType)
+  const isImageOrDoc = allowedImageOrDoc.test(contentType)
+  if (!isVideo && !isImageOrDoc) {
+    throw new Error(`Unsupported file type: ${contentType}. Allowed: PNG, JPG, WebP, GIF, SVG, AVIF, PDF, MP4, WebM, MOV, OGG.`)
   }
-  if (size > MAX_BYTES) {
-    throw new Error('File is larger than 10 MB')
+  const limit = isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES
+  if (size > limit) {
+    throw new Error(`File is larger than ${isVideo ? '50 MB' : '10 MB'}`)
   }
 }
 
